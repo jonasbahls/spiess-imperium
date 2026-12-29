@@ -89,9 +89,10 @@ export const OPENING = { factor: 2, seconds: 180, cash: 20 };
 export const GOLD = { first: 70, min: 100, max: 200, stay: 12, money: { p: 0.45, s: 45 }, rage: { p: 0.25 }, happy: { p: 0.2, s: 30, factor: 2 }, jackpot: { p: 0.1, s: 180 } };
 /**
  * Chef-Bestellungen ab dem Beleger: Zutaten in der richtigen Reihenfolge tippen.
- * pay = Sekunden Einnahmen; je Bestellung in Folge + step, höchstens max-fach. Nach time Sekunden endet nur die Serie.
+ * pay = Sekunden Einnahmen; je Bestellung in Folge + step, höchstens max-fach. Nach gap Sekunden kommt die nächste.
+ * Wer eine Bestellung nicht anfasst, verliert nichts: Sie wartet. Nur eine angefangene muss in time Sekunden fertig sein, sonst endet die Serie.
  */
-export const CHEF = { pay: 1.5, step: 0.1, max: 3, first: 2, gap: 4, time: 12, length: 4, rage: 0.02 };
+export const CHEF = { pay: 5, step: 0.25, max: 3, first: 5, gap: 30, time: 12, length: 4, rage: 0.08 };
 export const chefFactor = (streak: number) => Math.min(CHEF.max, 1 + CHEF.step * streak);
 /** Aufträge: Belohnung in Sekunden Einnahmen. */
 export const JOB = { reward: 25, rage: 0.1 };

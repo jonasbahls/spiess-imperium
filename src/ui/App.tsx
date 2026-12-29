@@ -77,7 +77,7 @@ export function App() {
         if (x.t === 'gold') sfx.gold();
         if (x.t === 'job-done') sfx.award();
         if (x.t === 'prize') { const [a, b] = { money: ['Geldregen!', '+' + euro(x.value)], jackpot: ['JACKPOT!', '+' + euro(x.value)], rage: ['Gratis-Rausch!', '15 Sekunden lang alles × 3'], happy: ['Happy Hour!', '30 Sekunden lang alles × 2'] }[x.prize]; celebrate(a, b); }
-        if (x.t === 'chef' && (x.streak === 10 || x.streak % 20 === 0)) celebrate(`Serie ${x.streak}!`, x.streak >= 20 ? 'Chef-Kunden zahlen das Dreifache' : 'Weiter so: Jede Bestellung zahlt mehr');
+        if (x.t === 'chef' && (x.streak === 10 || x.streak % 20 === 0)) celebrate(`Serie ${x.streak}!`, x.streak >= 10 ? 'Chef-Kunden zahlen das Dreifache' : 'Weiter so: Jede Bestellung zahlt mehr');
       }
       if (rt.bot) { if (Math.floor(was[0] / 10) < Math.floor(rt.e.g.level / 10)) celebrate('Preis verdoppelt!', TIERS[tierOf(rt.e.g.level)].name); if (!fin && rt.e.g.finished) setDlg({ k: 'end' }); }
       s.draw(Math.min(dt, 0.1));
@@ -132,7 +132,7 @@ export function App() {
     {dlg && <Dialogs dlg={dlg} set={setDlg} rt={rt} move={move} refresh={refresh} />}
   </div>;
 }
-const jobText = (j: Job) => ({ sell: `Verkaufe ${num(j.n, false)} Döner`, earn: `Verdiene ${euro(j.n)}`, buy: 'Kaufe 2 Verbesserungen', perfect: 'Belege 5 Döner fehlerfrei', rage: 'Zünde den Dönerrausch', gold: 'Fang den Goldenen Döner', train: 'Trainiere jemanden' })[j.k];
+const jobText = (j: Job) => ({ sell: `Verkaufe ${num(j.n, false)} Döner`, earn: `Verdiene ${euro(j.n)}`, buy: 'Kaufe 2 Verbesserungen', perfect: j.n < 5 ? 'Schaffe 2 Chef-Bestellungen' : 'Belege 5 Döner fehlerfrei', rage: 'Zünde den Dönerrausch', gold: 'Fang den Goldenen Döner', train: 'Trainiere jemanden' })[j.k];
 const newTops = (shop: number) => { const t = TOPPINGS.filter(x => x.shop === shop).map(x => x.name); return t.length ? `Neu auf der Karte: ${t.join(' und ')}` : 'Neuer Laden, neues Glück!'; };
 
 function Card(p: { img: IconName; title: string; tag?: string; hot?: boolean; children: ComponentChildren; price?: number; label?: string; can?: boolean; buy?: () => void; bar?: number }) {
@@ -181,7 +181,7 @@ function ShopTab({ e, ok, open, sound, secret }: { e: Engine; ok: boolean; open:
     <div class="stats">{([['Spielzeit', duration(s.time)], ['Verkaufte Döner', num(s.sold, false)], ['Tipps', num(s.taps, false)], ['Bestes Trinkgeld', euro(s.bestTip)], ['Beste Serie', num(g.chef.best, false)], ['Insgesamt verdient', euro(s.earned)]]).map(([a, b]) => <p key={a}>{a}<b>{b}</b></p>)}</div>
     {!ok && <p class="info warn">Speichern klappt gerade nicht. Sichere deinen Stand mit dem Speicher-Code.</p>}
     <div class="row"><button onClick={sound} aria-pressed={g.sound}>Ton: {g.sound ? 'an' : 'aus'}</button><button onClick={() => open('code')}>Speicher-Code</button><button class="danger" onClick={() => open('reset1')}>Zurücksetzen</button></div>
-    <p class="info" onClick={secret}>Spieß Imperium, Version 1.3</p>
+    <p class="info" onClick={secret}>Spieß Imperium, Version 1.4</p>
   </>;
 }
 function Dialogs({ dlg, set, rt, move, refresh }: { dlg: Dialog; set: (d: Dialog | null) => void; rt: Runtime; move: () => void; refresh: () => void }) {

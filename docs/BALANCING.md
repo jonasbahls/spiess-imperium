@@ -21,10 +21,10 @@ Erzeugt mit `npm run sim`. Alle Tabellen rechnen mit den heutigen Spielertypen: 
 ## Jetzt: Version 1.3 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 | Spielertyp | Laden 1 | Laden 2 | Laden 3 | Gesamt | mit Kalle, gekontert | mit Kalle, nie gekontert |
 |---|---|---|---|---|---|---|
-| Ideal | 21 min | 49 min | 91 min | **2:41 h** | 2:45 h | 2:46 h |
-| Normal | 26 min | 56 min | 87 min | **2:49 h** | 2:53 h | 2:54 h |
-| Gemütlich | 30 min | 61 min | 100 min | **3:11 h** | 3:15 h | 3:16 h |
-| Planlos | 31 min | 81 min | 134 min | **4:05 h** | 4:10 h | 4:12 h |
+| Ideal | 21 min | 55 min | 94 min | **2:50 h** | 2:54 h | 2:55 h |
+| Normal | 25 min | 55 min | 90 min | **2:49 h** | 2:53 h | 2:54 h |
+| Gemütlich | 30 min | 62 min | 96 min | **3:08 h** | 3:11 h | 3:13 h |
+| Planlos | 31 min | 85 min | 144 min | **4:20 h** | 4:25 h | 4:28 h |
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
 | Vorgabe | Soll | Plan | Version 1.0 | jetzt |
@@ -33,8 +33,8 @@ Erzeugt mit `npm run sim`. Alle Tabellen rechnen mit den heutigen Spielertypen: 
 | Käufe in den ersten 5 Minuten | 8 bis 13 | 9 | 9 | 11 |
 | Kassierer | 3 ± 1,5 min | 6,9 min | 8,2 min | 2,9 min |
 | Beleger | 6,5 ± 2 min | 15,8 min | 16,8 min | 6,4 min |
-| Schneider | 12 ± 3 min | 27,9 min | 29,7 min | 12,1 min |
-| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 4,9 min |
+| Schneider | 12 ± 3 min | 27,9 min | 29,7 min | 11,4 min |
+| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 5,2 min |
 | Werkzeuge vor dem Ende | 10 von 10 | 10 von 10 | 10 von 10 | 10 von 10 |
 
 ## Geänderte Werte
@@ -83,7 +83,7 @@ Das Personal behält die Hälfte seiner Trainingsstufen (aufgerundet). Dazu gibt
 - **Dönerrausch:** 15 Sekunden zählt jeder Verkauf 3-fach. Die Leiste füllt sich in 180 Sekunden von selbst, beim Spielen schneller.
 - **Goldener Döner:** alle 100 bis 200 Sekunden. 45 % Geld (45 s Einnahmen), 25 % Gratis-Rausch, 20 % Happy Hour (30 s doppelt), 10 % Jackpot (180 s Einnahmen).
 - **Aufträge:** Belohnung 25 Sekunden Einnahmen.
-- **Chef-Bestellungen:** ab dem Beleger, je 1,5 Sekunden Einnahmen, mit Serie bis zum 3-Fachen.
+- **Chef-Bestellungen:** ab dem Beleger, je 5 Sekunden Einnahmen, mit Serie bis zum 3-Fachen.
 
 ## Offline
 Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: 2:53 h.
@@ -92,36 +92,36 @@ Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden
 |---|---|---|---|---|
 | 3 × 15 min | nein | 1:45 h | 39 % | 2,1 Tage |
 | 3 × 15 min | ja | 1:30 h | 48 % | 1,9 Tage |
-| 3 × 30 min | nein | 2:15 h | 22 % | 1,2 Tage |
-| 3 × 30 min | ja | 2:00 h | 30 % | 1,2 Tage |
+| 3 × 30 min | nein | 2:16 h | 21 % | 1,2 Tage |
+| 3 × 30 min | ja | 1:50 h | 36 % | 1,0 Tage |
 | 3 × 45 min | nein | 2:15 h | 22 % | 1,0 Tage |
-| 3 × 45 min | ja | 2:00 h | 31 % | 0,5 Tage |
+| 3 × 45 min | ja | 2:01 h | 30 % | 0,5 Tage |
 
 Je kürzer die Sitzungen, desto mehr spart Offline, weil auf jede Spielminute mehr Pause kommt.
 
 ## Wofür das Geld ausgegeben wird (Normal)
 | Art | Käufe | Anteil Laden 1 | Laden 2 | Laden 3 |
 |---|---|---|---|---|
-| Preis | 158 | 38 % | 32 % | 43 % |
-| Werkzeug | 9 | 5 % | 14 % | 8 % |
+| Preis | 158 | 24 % | 33 % | 43 % |
+| Werkzeug | 9 | 3 % | 14 % | 8 % |
 | Fleisch | 6 | 0 % | 10 % | 7 % |
-| Theke | 8 | 6 % | 0 % | 0 % |
-| Schale | 14 | 8 % | 0 % | 0 % |
-| Training Kassierer | 32 | 8 % | 13 % | 13 % |
-| Training Beleger | 36 | 17 % | 29 % | 28 % |
-| Training Schneider | 23 | 17 % | 2 % | 0 % |
+| Theke | 8 | 4 % | 0 % | 0 % |
+| Schale | 13 | 6 % | 0 % | 0 % |
+| Training Kassierer | 33 | 11 % | 13 % | 13 % |
+| Training Beleger | 37 | 26 % | 28 % | 28 % |
+| Training Schneider | 24 | 26 % | 2 % | 0 % |
 
 | Werkzeug | gekauft nach | Einnahmen direkt danach |
 |---|---|---|
 | Buttermesser | 0 min | +24 % |
 | Stumpfes Küchenmesser | 7 min | +19 % |
-| Brotmesser | 12 min | +24 % |
-| Scharfes Dönermesser | 19 min | +24 % |
-| Damaszener-Säbel | 27 min | +19 % |
-| Elektromesser | 58 min | +18 % |
-| Turbo-Kettensäge | 76 min | +15 % |
-| Laserschneider | 138 min | +16 % |
-| Plasma-Schwert | 148 min | +15 % |
+| Brotmesser | 10 min | +19 % |
+| Scharfes Dönermesser | 18 min | +21 % |
+| Damaszener-Säbel | 26 min | +15 % |
+| Elektromesser | 54 min | +17 % |
+| Turbo-Kettensäge | 74 min | +15 % |
+| Laserschneider | 136 min | +16 % |
+| Plasma-Schwert | 147 min | +15 % |
 
 ## Start in jedem Laden (Normal)
 | | erster Kauf | zehnter Kauf |
@@ -135,15 +135,15 @@ Ein Bot spielt das fertige Spielmodul mit einzelnen Handgriffen vom ersten Döne
 
 | Spielertyp | Simulation mit Kalle | echtes Spiel | verkaufte Döner |
 |---|---|---|---|
-| Ideal | 2:45 h | 2:52 h | 40.708 |
-| Normal | 2:53 h | 3:02 h | 48.414 |
-| Gemütlich | 3:15 h | 3:21 h | 49.760 |
-| Planlos | 4:10 h | 4:12 h | 70.086 |
+| Ideal | 2:54 h | 3:01 h | 42.994 |
+| Normal | 2:53 h | 2:50 h | 46.223 |
+| Gemütlich | 3:11 h | 3:11 h | 50.752 |
+| Planlos | 4:25 h | 4:12 h | 72.839 |
 
 ## Annahmen der Simulation
 - Freie Stationen macht der Spieler ganz. An einer besetzten Station zählt jeder Handgriff 0,33-fach.
 - „Das Lohnendste“ ist die kleinste Summe aus Wartezeit und Amortisation. Die Stufen bis zur nächsten Preis-Verdopplung zählen dabei auch als Paket, weil das Spiel sie anzeigt.
 - Rausch, Goldener Döner, Aufträge und Chef-Bestellungen zählen in der Simulation als mittlerer Zuschlag. Die Gegenprobe mit dem Bot spielt sie einzeln.
 - Personal wird eingestellt, sobald Person und Einarbeitung höchstens 150 Sekunden Einnahmen kosten. Direkt nach dem Einstellen von Beleger und Schneider sinken die Einnahmen, bis sie eingearbeitet sind.
-- Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis 17 Minuten).
+- Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis 18 Minuten).
 - „Planlos“ kauft immer das Billigste, spart aber auf das Ladenziel, sobald es in 5 Minuten erreichbar ist.

@@ -34,6 +34,7 @@ test('Chef-Bestellung: Reihenfolge, Serie, Fehler und Zeit', () => {
   solve(); const first = c.streak; solve(); expect([first, c.streak]).toEqual([1, 2]); expect(e.g.stats.chefs).toBe(2);
   run(e, CHEF.gap + 0.1); expect(e.tapChef((c.seq[0] + 1) % 3 === c.seq[0] ? 9 : c.seq[0] === 0 ? 1 : 0)).toBe(false); expect(c.streak).toBe(0);
   solve2(); function solve2() { [...c.seq].slice(c.at).forEach(t => e.tapChef(t)); }
-  expect(c.streak).toBe(1); run(e, CHEF.gap + CHEF.time + 0.2); expect(c.streak).toBe(0); expect(c.seq.length).toBeGreaterThan(0);
+  expect(c.streak).toBe(1); run(e, CHEF.gap + 60); expect(c.streak).toBe(1); // liegen lassen kostet nichts
+  e.tapChef(c.seq[0]); run(e, CHEF.time + 0.2); expect(c.streak).toBe(0); expect(c.seq.length).toBeGreaterThan(0);
 });
 test('Vor dem Beleger gibt es keine Chef-Bestellung', () => { const e = make({ hired: 1 }); run(e, 20); expect(e.g.chef.seq.length).toBe(0); });

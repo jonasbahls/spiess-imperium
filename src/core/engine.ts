@@ -120,7 +120,7 @@ export class Engine {
     if (g.hired > BELEG) {
       const c = g.chef;
       if (!c.seq.length) { if ((c.next -= dt) <= 0) this.newChef(); }
-      else if (c.left > 0 && (c.left -= dt) <= 0) { c.left = 0; if (c.streak) this.events.push({ t: 'chef-late' }); c.streak = 0; }
+      else if (c.at > 0 && c.left > 0 && (c.left -= dt) <= 0) { c.left = 0; if (c.streak) this.events.push({ t: 'chef-late' }); c.streak = 0; }
     }
     if (g.openLeft > 0) g.openLeft = Math.max(0, g.openLeft - dt);
     if (g.happyLeft > 0) g.happyLeft = Math.max(0, g.happyLeft - dt);
@@ -314,7 +314,7 @@ export class Engine {
   private newJob() {
     const g = this.g, last = g.job.k, kinds = JOBS.filter(k => k !== last && (k !== 'train' || g.hired > 0) && (k !== 'gold' || g.gold.next < 50 || g.gold.left > 0));
     const k = kinds[Math.floor(this.rnd() * kinds.length)], nice = (x: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.ceil(x / e) * e; };
-    const n = k === 'sell' ? nice(Math.max(5, (this.ownIncome / this.price) * 50)) : k === 'earn' ? nice(Math.max(this.price * 5, this.ownIncome * 60)) : k === 'buy' ? 2 : k === 'perfect' ? 5 : 1;
+    const n = k === 'sell' ? nice(Math.max(5, (this.ownIncome / this.price) * 50)) : k === 'earn' ? nice(Math.max(this.price * 5, this.ownIncome * 60)) : k === 'buy' ? 2 : k === 'perfect' ? (g.hired > BELEG ? 2 : 5) : 1;
     g.job = { k, n, have: 0 };
   }
 
