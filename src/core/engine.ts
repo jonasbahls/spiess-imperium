@@ -27,6 +27,7 @@ export type Game = {
   rage: number; rageLeft: number; happyLeft: number; openLeft: number; gold: { next: number; left: number; n: number }; job: Job;
   /** Chef-Bestellung: Zutaten der Reihe nach, at = nächste, streak = Serie */
   chef: Chef;
+  duel: DuelState;
 };
 export type Event =
   | { t: 'sale'; value: number; tip: number; wrong: boolean; auto: boolean }
@@ -35,9 +36,15 @@ export type Event =
   | { t: 'rage' | 'rage-end' | 'gold' | 'gold-gone' | 'job-done' }
   | { t: 'chef'; value: number; streak: number }
   | { t: 'chef-new' | 'chef-late' }
+  | { t: 'duel-ready' | 'duel-go' }
+  | { t: 'duel-end'; won: boolean; value: number }
   | { t: 'prize'; prize: Prize; value: number };
 export type Prize = 'money' | 'jackpot' | 'rage' | 'happy';
 export type Chef = { id: number; look: number; seq: number[]; at: number; left: number; next: number; streak: number; best: number };
+/** Gespeichert: next = Zeit bis zum nächsten Duell, ready = Knopf wartet, pace = Kalles Tempo. */
+export type DuelState = { next: number; ready: boolean; pace: number; won: number; lost: number };
+/** Laufendes Duell, wird nicht gespeichert. kalle = Zeitpunkte seiner Zutaten, given = was er schon belegt hat. */
+export type Duel = { phase: 'count' | 'run' | 'won' | 'lost'; count: number; t: number; orders: number[][]; done: number; at: number; lock: number; kalle: number[]; given: number; buttons: number[]; prize: number };
 /** Auftrag: k = Art, n = Ziel, have = Fortschritt */
 export type Job = { k: JobKind; n: number; have: number };
 export const JOBS = ['sell', 'earn', 'buy', 'perfect', 'rage', 'gold', 'train'] as const;
@@ -50,6 +57,7 @@ export const newGame = (now = Date.now()): Game => ({
   kalle: { next: B.KALLE.every, left: 0, act: 0 }, hints: [],
   rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, openLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
   chef: { id: 0, look: 0, seq: [], at: 0, left: 0, next: B.CHEF.first, streak: 0, best: 0 },
+  duel: { next: B.DUEL.min, ready: false, pace: B.DUEL.pace, won: 0, lost: 0 },
 });
 
 const EMA = 45, STEP = 0.05;
@@ -112,19 +120,25 @@ export class Engine {
     g.ema *= 1 - dt / EMA;
     if (g.old.length) this.earn(this.oldIncome * dt * (this.kalleOn ? B.KALLE.factor : 1), false);
     for (const c of g.queue) c.wait += dt;
-    if (g.shop >= B.KALLE.fromShop && !g.finished) {
+    if (this.duel) this.duelStep(dt);
+    else if (g.duel.ready) this.duelAge += dt;
+    else if ((g.duel.next -= dt) <= 0) { g.duel.ready = true; this.duelAge = 0; this.events.push({ t: 'duel-ready' }); }
+    // Im Duell läuft die Bude weiter, aber nichts verlangt Aufmerksamkeit.
+    const calm = !this.duel;
+    if (g.shop >= B.KALLE.fromShop && !g.finished && (calm || g.kalle.left > 0)) {
       if (g.kalle.left > 0) { g.kalle.left -= dt; if (g.kalle.left <= 0) this.kalleEnd(); }
       else if ((g.kalle.next -= dt) <= 0) { g.kalle.left = B.KALLE.duration; g.kalle.act++; this.events.push({ t: 'kalle' }); }
     }
     if (g.rageLeft > 0) { if ((g.rageLeft -= dt) <= 0) { g.rageLeft = 0; this.events.push({ t: 'rage-end' }); } } else this.fillRage(dt / B.RAGE.fillTime);
-    if (g.hired > BELEG) {
+    if (g.hired > BELEG && calm) {
       const c = g.chef;
       if (!c.seq.length) { if ((c.next -= dt) <= 0) this.newChef(); }
       else if (c.at > 0 && c.left > 0 && (c.left -= dt) <= 0) { c.left = 0; if (c.streak) this.events.push({ t: 'chef-late' }); c.streak = 0; }
     }
     if (g.openLeft > 0) g.openLeft = Math.max(0, g.openLeft - dt);
     if (g.happyLeft > 0) g.happyLeft = Math.max(0, g.happyLeft - dt);
-    if (g.gold.left > 0) { if ((g.gold.left -= dt) <= 0) { this.nextGold(); this.events.push({ t: 'gold-gone' }); } }
+    if (!calm) { /* Goldener Döner wartet */ }
+    else if (g.gold.left > 0) { if ((g.gold.left -= dt) <= 0) { this.nextGold(); this.events.push({ t: 'gold-gone' }); } }
     else if ((g.gold.next -= dt) <= 0) { g.gold.left = B.GOLD.stay; g.gold.n++; this.events.push({ t: 'gold' }); }
     for (let i = 0; i < g.hired; i++) g.work[i] += dt / this.rawTime(i);
     this.flow();
@@ -305,6 +319,47 @@ export class Engine {
     if (g.rageLeft <= 0) this.fillRage(B.CHEF.rage); this.job('perfect'); this.events.push({ t: 'chef', value, streak: c.streak }); checkAwards(this);
     return true;
   }
+  // ---- Döner-Duell
+  duel: Duel | null = null;
+  /** So lange ist der Knopf schon zu sehen. */
+  duelAge = 0;
+  get duelPrize() { return this.worth(B.DUEL.reward); }
+  /** Erst kurz nach dem Erscheinen startbar, damit kein Tipp auf etwas anderes das Duell auslöst. */
+  startDuel(): boolean {
+    const g = this.g, D = B.DUEL, all = this.toppings; if (!g.duel.ready || this.duel || this.duelAge < 0.7) return false;
+    const orders = Array.from({ length: D.doner }, () => { const o: number[] = []; while (o.length < D.items) { const pool = all.filter(t => t !== o[o.length - 1]); o.push(pool[Math.floor(this.rnd() * pool.length)]); } return o; });
+    const steps = Array.from({ length: D.doner * D.items }, () => 0.7 + this.rnd() * 0.6), sum = steps.reduce((a, x) => a + x, 0), total = g.duel.pace * (0.97 + this.rnd() * 0.06);
+    let t = 0; const kalle = steps.map(x => (t += (x / sum) * total));
+    this.duel = { phase: 'count', count: D.count, t: 0, orders, done: 0, at: 0, lock: 0, kalle, given: 0, buttons: [...all], prize: this.duelPrize };
+    return true;
+  }
+  /** Unterbrochen (Handy gesperrt, Fenster offen): Stand behalten und neu herunterzählen. */
+  holdDuel() { const d = this.duel; if (d && (d.phase === 'run' || d.phase === 'count')) { d.phase = 'count'; d.count = B.DUEL.count; } }
+  private duelStep(dt: number) {
+    const d = this.duel!;
+    if (d.phase === 'count') { if ((d.count -= dt) <= 0) { d.phase = 'run'; this.events.push({ t: 'duel-go' }); } return; }
+    if (d.phase !== 'run') return;
+    d.t += dt; d.lock = Math.max(0, d.lock - dt);
+    while (d.given < d.kalle.length && d.t >= d.kalle[d.given]) d.given++;
+    if (d.given >= d.kalle.length) this.duelEnd(false);
+  }
+  /** true = richtig, false = falsch (gesperrt), null = zählt gerade nicht. */
+  tapDuel(i: number): boolean | null {
+    const d = this.duel; if (!d || d.phase !== 'run' || d.lock > 0) return null; this.g.stats.taps++;
+    if (d.orders[d.done][d.at] !== i) { d.lock = B.DUEL.lock; return false; }
+    if (++d.at < B.DUEL.items) return true;
+    d.at = 0;
+    if (++d.done >= B.DUEL.doner) this.duelEnd(true);
+    else if (this.g.shop >= B.DUEL.shuffleFrom) for (let k = d.buttons.length - 1; k > 0; k--) { const r = Math.floor(this.rnd() * (k + 1)); [d.buttons[k], d.buttons[r]] = [d.buttons[r], d.buttons[k]]; }
+    return true;
+  }
+  private duelEnd(won: boolean) {
+    const d = this.duel!, s = this.g.duel, D = B.DUEL; d.phase = won ? 'won' : 'lost'; d.lock = 0;
+    s.ready = false; s.next = D.min + this.rnd() * (D.max - D.min); s.pace = Math.min(D.slowest, Math.max(D.fastest, won ? s.pace * D.step : s.pace / D.step));
+    if (won) { s.won++; this.gift(d.prize); } else s.lost++;
+    this.events.push({ t: 'duel-end', won, value: won ? d.prize : 0 }); checkAwards(this);
+  }
+  closeDuel() { if (this.duel?.phase === 'won' || this.duel?.phase === 'lost') this.duel = null; }
   private job(k: JobKind, x = 1) { const j = this.g.job; if (j.k !== k || j.have >= j.n) return; j.have = Math.min(j.n, j.have + x); if (j.have >= j.n) this.events.push({ t: 'job-done' }); }
   get jobDone() { return this.g.job.have >= this.g.job.n; }
   get jobReward() { return this.worth(B.JOB.reward); }

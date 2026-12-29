@@ -44,6 +44,8 @@ export const sfx = {
   step: (n: number) => { if (ready('step', 0.03)) { const f = 440 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n)] / 12); tone(f, f, 0.13, 0.13, 'triangle'); tone(f * 2, f * 2, 0.08, 0.04); } },
   rage: () => { if (ready('rage', 1)) { tone(110, 880, 0.6, 0.16, 'sawtooth'); hiss(400, 6000, 0.6, 0.2, 0.8); [659, 784, 988, 1319].forEach((f, i) => tone(f, f, 0.22, 0.12, 'square', 0.45 + i * 0.07)); } },
   gold: () => { if (ready('gold', 1)) [1568, 2093, 2637].forEach((f, i) => tone(f, f, 0.3, 0.07, 'sine', i * 0.1)); },
+  laugh: () => { if (ready('laugh', 0.5)) [330, 294, 330, 262].forEach((f, i) => tone(f, f * 0.8, 0.12, 0.13, 'sawtooth', i * 0.13)); },
+  beep: (go: boolean) => { if (ready('beep', 0.2)) tone(go ? 1046 : 523, go ? 1046 : 523, go ? 0.4 : 0.14, 0.14, 'square'); },
   put: () => { if (ready('put', 0.04)) hiss(700, 350, 0.07, 0.3, 1.5); },
   buy: () => { if (ready('buy', 0.05)) { tone(520, 780, 0.09, 0.12, 'triangle'); tone(1040, 1040, 0.12, 0.1, 'triangle', 0.08); } },
   no: () => { if (ready('no', 0.15)) tone(200, 140, 0.12, 0.1, 'square'); },

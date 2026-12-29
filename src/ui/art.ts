@@ -148,7 +148,7 @@ export function deskIcon(c: C) { rr(c, -29, -2, 58, 24, 5, '#a8572a', 3); rr(c, 
 export function meat(c: C, x: number, y: number, s = 1, k = 1) { const b = BEEF[k]; c.save(); c.translate(x, y); c.scale(s, s); for (let i = 0; i < 5; i++) oval(c, -11 + i * 5.5, (i % 2) * -5, 7, 4.5, i % 2 ? b[1] : b[0], 2, 0.5 - i * 0.2); c.restore(); }
 
 /** Kleine Bilder für Karten und Knöpfe. */
-export type IconName = `beef${number}` | 'tray' | 'desk' | `tool${number}` | `tier${number}` | `staff${number}` | 'manager' | 'kalle' | 'coin' | 'crown' | 'star' | 'hand' | 'shop0' | 'shop1' | 'shop2' | 'shop3' | 'lock' | 'doner' | 'knife' | 'staff' | 'shop';
+export type IconName = `beef${number}` | `zutat${number}` | 'tray' | 'desk' | `tool${number}` | `tier${number}` | `staff${number}` | 'manager' | 'kalle' | 'coin' | 'crown' | 'star' | 'hand' | 'shop0' | 'shop1' | 'shop2' | 'shop3' | 'lock' | 'doner' | 'knife' | 'staff' | 'shop';
 const cache = new Map<string, string>();
 export function icon(name: IconName): string {
   const old = cache.get(name); if (old) return old;
@@ -157,6 +157,7 @@ export function icon(name: IconName): string {
   const n = +name.replace(/\D/g, '');
   if (name.startsWith('tool')) tool(c, n, n === 5 ? -4 : n === 6 ? -2 : -5 + (n > 6 ? 0 : 4), n >= 7 ? 15 : 9, n >= 5 ? 0.62 : 0.74, 0.5);
   else if (name.startsWith('beef')) kebab(c, 0, 0, 0.95, n);
+  else if (name.startsWith('zutat')) topping(c, n, 0, 0, 1.9);
   else if (name === 'tray') trayIcon(c);
   else if (name === 'desk') deskIcon(c);
   else if (name === 'knife') tool(c, 4, 0, 8, 0.72, 0.5);

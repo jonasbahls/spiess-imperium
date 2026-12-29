@@ -1,5 +1,5 @@
 /* Spielt das echte Spiel über dieselben Handgriffe wie ein Mensch. Für Tests und den Testmodus. */
-import { BALANCE, HAND, BELEG, KASSE, SCHNITT } from './balance.ts';
+import { BALANCE, DUEL, HAND, BELEG, KASSE, SCHNITT } from './balance.ts';
 import type { Engine } from './engine.ts';
 import { choose, CHEF_TAP, type Player, type State } from './planner.ts';
 
@@ -11,10 +11,11 @@ export class Bot {
 
   private state(): State {
     const g = this.e.g;
-    return { shop: g.shop, money: g.money, level: g.level, tool: g.tool, hired: g.hired, train: g.train, manager: g.manager, tray: g.tray, desk: g.desk, beef: g.beef, old: g.old };
+    return { shop: g.shop, money: g.money, level: g.level, tool: g.tool, hired: g.hired, train: g.train, manager: g.manager, tray: g.tray, desk: g.desk, beef: g.beef, old: g.old, duel: g.stats.time >= DUEL.min };
   }
   tick(dt: number) {
     this.shop();
+    if (this.fight(dt)) return;
     if (this.e.kalleOn && 45 - this.e.g.kalle.left >= this.react) this.e.counterAd();
     this.bonus(dt);
     this.busy -= dt * this.p.active; // Pausen verteilen sich gleichmäßig
@@ -32,6 +33,17 @@ export class Bot {
     this.wait.rage = g.rage >= 1 && g.rageLeft <= 0 ? this.wait.rage + dt : 0; if (this.wait.rage > 5) e.startRage();
     this.wait.job = e.jobDone ? this.wait.job + dt : 0; if (this.wait.job > 5) e.claimJob();
     if (g.gold.left > 0 && g.gold.left < 9 && this.gold !== g.gold.n) { this.gold = g.gold.n; if (e.rnd() < this.p.active) e.catchGold(); }
+  }
+  private fightWait = 0;
+  /** Döner-Duell: etwa 0,85 Sekunden pro Zutat, gelegentlich daneben. */
+  private fight(dt: number): boolean {
+    const e = this.e, d = e.duel;
+    if (!d) { this.fightWait = e.g.duel.ready ? this.fightWait + dt : 0; if (this.fightWait > 5 && e.startDuel()) this.fightWait = 0.6; return !!e.duel; }
+    if (d.phase === 'count') return true;
+    if ((this.fightWait -= dt) > 0) return true;
+    if (d.phase !== 'run') { e.closeDuel(); this.fightWait = 0; return false; }
+    const t = d.orders[d.done][d.at]; e.tapDuel(e.rnd() < 0.03 ? (t + 1) % 3 : t); this.fightWait = d.lock + 0.65 + e.rnd() * 0.4; if (e.duel?.phase !== 'run') this.fightWait = 2;
+    return true;
   }
   private shop() {
     const e = this.e, g = e.g;

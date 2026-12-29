@@ -19,7 +19,7 @@ Tests: `npm test`. Balancing-Bericht neu erzeugen: `npm run sim`.
 - `src/core/engine.ts`: Spielablauf ohne Oberfläche
 - `src/core/planner.ts`: Simulation der Spielertypen, `bot.ts`: spielt das echte Spiel
 - Verbesserungen: Preis-Stufe, Werkzeug, Fleischsorte, Fleischschale, Theke, Training, Filialleiter
-- Zum Mitmachen: Halten und Wischen am Spieß, Dönerrausch, Goldener Döner, Aufträge, Chef-Bestellungen mit Serie
+- Zum Mitmachen: Halten und Wischen am Spieß, Dönerrausch, Goldener Döner, Aufträge, Chef-Bestellungen mit Serie, Döner-Duell gegen Kalle
 - `src/ui`: Oberfläche und Grafiken, `src/services`: Speichern, Geräusche, Updates
 - `docs/BALANCING.md`: Ergebnisse vorher und nachher
 

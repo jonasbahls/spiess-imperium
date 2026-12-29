@@ -37,7 +37,7 @@ const start = [0, 1, 2].map(s => { const t0 = s ? r.shopEnd[s - 1] : 0, b = r.bu
 const bot = PLAYERS.map(p => {
   let x = 7; const e = new Engine(newGame(0), () => (x = (x * 16807) % 2147483647) / 2147483647), b = new Bot(e, p);
   while (!e.g.finished && e.g.stats.time < 36000) { b.tick(0.05); e.tick(0.05); e.events.length = 0; }
-  return `| ${p.name} | ${h(simulate(BALANCE, p, { kalle: true, react: 5 }).total)} | ${h(e.g.stats.time)} | ${de(e.g.stats.sold)} |`;
+  return `| ${p.name} | ${h(simulate(BALANCE, p, { kalle: true, react: 5 }).total)} | ${h(e.g.stats.time)} | ${de(e.g.stats.sold)} | ${e.g.duel.won} von ${e.g.duel.won + e.g.duel.lost} |`;
 });
 writeFileSync(new URL('../docs/BALANCING.md', import.meta.url), `# Balancing
 
@@ -49,7 +49,7 @@ ${table(PLAN)}
 ## Version 1.0
 ${table(V1)}
 
-## Jetzt: Version 1.3 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
+## Jetzt: Version 1.5 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
@@ -80,6 +80,7 @@ Das Personal behält die Hälfte seiner Trainingsstufen (aufgerundet). Dazu gibt
 - **Dönerrausch:** ${B.RAGE.seconds} Sekunden zählt jeder Verkauf ${B.RAGE.factor}-fach. Die Leiste füllt sich in ${B.RAGE.fillTime} Sekunden von selbst, beim Spielen schneller.
 - **Goldener Döner:** alle ${B.GOLD.min} bis ${B.GOLD.max} Sekunden. ${B.GOLD.money.p * 100} % Geld (${B.GOLD.money.s} s Einnahmen), ${B.GOLD.rage.p * 100} % Gratis-Rausch, ${B.GOLD.happy.p * 100} % Happy Hour (${B.GOLD.happy.s} s doppelt), ${B.GOLD.jackpot.p * 100} % Jackpot (${B.GOLD.jackpot.s} s Einnahmen).
 - **Aufträge:** Belohnung ${B.JOB.reward} Sekunden Einnahmen.
+- **Döner-Duell:** alle ${B.DUEL.min / 60} bis ${B.DUEL.max / 60} Minuten, Sieg bringt ${B.DUEL.reward / 60} Minuten Einnahmen, gerechnet mit jedem zweiten Sieg. Kalle startet mit ${B.DUEL.pace} Sekunden, nach einem Sieg ${Math.round((1 - B.DUEL.step) * 100)} % schneller, nach einer Niederlage entsprechend langsamer.
 - **Chef-Bestellungen:** ab dem Beleger, je ${de(B.CHEF.pay)} Sekunden Einnahmen, mit Serie bis zum ${B.CHEF.max}-Fachen.
 
 ## Offline
@@ -108,8 +109,8 @@ ${start.join('\n')}
 ## Gegenprobe mit dem echten Spiel
 Ein Bot spielt das fertige Spielmodul mit einzelnen Handgriffen vom ersten Döner bis zum Ende.
 
-| Spielertyp | Simulation mit Kalle | echtes Spiel | verkaufte Döner |
-|---|---|---|---|
+| Spielertyp | Simulation mit Kalle | echtes Spiel | verkaufte Döner | Duelle gewonnen |
+|---|---|---|---|---|
 ${bot.join('\n')}
 
 ## Annahmen der Simulation

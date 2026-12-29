@@ -16,7 +16,8 @@ const order = (x: unknown) => Array.isArray(x) && x.every(i => int(i, 0, TOPPING
 /** Prüft einen Spielstand vollständig. Wirft bei unmöglichen Werten. */
 export function check(raw: any): Game {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) throw new Error('Unbekanntes Format');
-  const base = newGame(), g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins }, gold: { ...base.gold, ...raw.gold }, job: { ...base.job, ...raw.job }, chef: { ...base.chef, ...raw.chef } } as Game;
+  const base = newGame(); base.duel.next = 60; // älterer Stand: das erste Duell kommt bald
+  const g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins }, gold: { ...base.gold, ...raw.gold }, job: { ...base.job, ...raw.job }, chef: { ...base.chef, ...raw.chef }, duel: { ...base.duel, ...raw.duel } } as Game;
   // Stände vor Version 1.3 bekommen Erfahrung und Große Eröffnung nachträglich.
   if (raw.openLeft === undefined && g.shop > 0 && !g.finished && Array.isArray(g.train) && Array.isArray(g.old)) { g.train = g.train.map((x, i) => (i < g.hired ? Math.max(x, OLD_TRAIN[g.shop]?.[i] ?? 0) : x)); g.openLeft = OPENING.seconds; if (g.old.length) g.money += (g.old[g.old.length - 1] / OLD_SHOP) * OPENING.cash; }
   const s = g.stats, ok = num(g.money) && int(g.shop, 0, BALANCE.shops.length - 1) && int(g.level, 1, 2000) && int(g.tool, 0, BALANCE.tools.length - 1)
@@ -29,6 +30,7 @@ export function check(raw: any): Game {
     && num(g.coins.value) && num(g.coins.n) && num(g.kalle.next, -10) && num(g.kalle.left) && num(g.kalle.act)
     && num(g.rage, 0, 1) && num(g.rageLeft, 0, 60) && num(g.happyLeft, 0, 1e4) && num(g.openLeft, 0, OPENING.seconds) && num(g.gold.next, -10) && num(g.gold.left, 0, 60) && num(g.gold.n)
     && order(g.chef.seq) && [g.chef.id, g.chef.look, g.chef.at, g.chef.left, g.chef.streak, g.chef.best].every(x => num(x)) && num(g.chef.next, -10)
+    && num(g.duel.next, -10) && typeof g.duel.ready === 'boolean' && num(g.duel.pace, 1, 1000) && int(g.duel.won, 0, 1e9) && int(g.duel.lost, 0, 1e9)
     && JOBS.includes(g.job.k) && num(g.job.n, 1) && num(g.job.have)
     && [s.time, s.sold, s.taps, s.bestTip, s.earned, s.offline, s.perfect, s.ads, s.rages, s.golds, s.chefs, s.jobs].every(x => num(x)) && Array.isArray(s.shopTime) && s.shopTime.every(x => num(x));
   if (!ok) throw new Error('Ungültige Werte');

@@ -10,6 +10,7 @@ import { setSound, sfx, unlock } from '../services/sound.ts';
 import { watchUpdates } from '../services/update.ts';
 import { icon, TIERS, tierOf, type IconName } from './art.ts';
 import { cost, duration, euro, num, seconds } from './format.ts';
+import { Duel } from './Duel.tsx';
 import { Scene } from './scene.ts';
 
 type Tab = 'upgrades' | 'staff' | 'shop' | 'awards';
@@ -55,7 +56,7 @@ export function App() {
   const toast = (icon: IconName, title: string, text: string) => { const id = Math.random(); setToasts([{ id, icon, title, text }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4200); };
   const celebrate = (title: string, text: string) => { setParty({ title, text }); scene.current?.confetti(); sfx.mile(); setTimeout(() => setParty(p => (p?.title === title && p.text === text ? null : p)), 1900); };
   const back = (sec: number) => {
-    if (!(sec > 0)) return; const time = Math.min(sec, 3600 * rt.e.offlineHours), gain = rt.e.applyOffline(sec);
+    if (!(sec > 0)) return; rt.e.holdDuel(); const time = Math.min(sec, 3600 * rt.e.offlineHours), gain = rt.e.applyOffline(sec);
     if (gain > 0 && sec >= 60 && !dlgRef.current) setDlg({ k: 'offline', gain, time }); rt.save();
   };
 
@@ -68,13 +69,17 @@ export function App() {
     const frame = () => {
       raf = requestAnimationFrame(frame); const now = Date.now(), gap = (now - last) / 1000; last = now;
       if (gap > 2) { back(gap); return; } // Gerät war gesperrt oder die Seite angehalten
-      const dt = Math.max(0, gap), was = [rt.e.g.level, rt.e.g.shop, rt.e.g.tool] as const, fin = rt.e.g.finished; rt.run(dt);
+      const dt = Math.max(0, gap), was = [rt.e.g.level, rt.e.g.shop, rt.e.g.tool] as const, fin = rt.e.g.finished, cnt = rt.e.duel?.count ?? 0; if (dlgRef.current) rt.e.holdDuel(); rt.run(dt);
+      if (rt.e.duel?.phase === 'count' && Math.ceil(rt.e.duel.count) < Math.ceil(cnt)) sfx.beep(false);
       const ev = rt.e.events; rt.e.events = []; s.consume(ev);
       for (const x of ev) {
         if (x.t === 'award') { const a = AWARDS.find(q => q.id === x.id)!; toast(a.icon as IconName, 'Erfolg: ' + a.name, a.text); sfx.award(); }
         if (x.t === 'kalle') sfx.kalle();
         if (x.t === 'rage') { sfx.rage(); s.confetti(); }
         if (x.t === 'gold') sfx.gold();
+        if (x.t === 'duel-ready') sfx.kalle();
+        if (x.t === 'duel-go') sfx.beep(true);
+        if (x.t === 'duel-end') { if (x.won) { sfx.mile(); sfx.coin(); } else sfx.laugh(); rt.save(); }
         if (x.t === 'job-done') sfx.award();
         if (x.t === 'prize') { const [a, b] = { money: ['Geldregen!', '+' + euro(x.value)], jackpot: ['JACKPOT!', '+' + euro(x.value)], rage: ['Gratis-Rausch!', '15 Sekunden lang alles × 3'], happy: ['Happy Hour!', '30 Sekunden lang alles × 2'] }[x.prize]; celebrate(a, b); }
         if (x.t === 'chef' && (x.streak === 10 || x.streak % 20 === 0)) celebrate(`Serie ${x.streak}!`, x.streak >= 10 ? 'Chef-Kunden zahlen das Dreifache' : 'Weiter so: Jede Bestellung zahlt mehr');
@@ -109,6 +114,7 @@ export function App() {
     <main>
       <canvas ref={cv} role="img" aria-label="Dönerbude: Spieß antippen, belegen, übergeben, kassieren" />
       <span class="sr" aria-live="polite">{say}</span>
+      {g.duel.ready && !e.duel && <button class="duelgo" onClick={() => { if (e.startDuel()) { sfx.beep(false); setParty(null); } refresh(); }}><img src={icon('kalle')} alt="" /><span><b>Döner-Duell!</b>Gewinn: +{euro(e.duelPrize)}</span></button>}
       {e.kalleOn && <div class="kalle"><img src={icon('kalle')} alt="Kebab-Kalle" /><div><b>{act.title}</b><q>{act.text}</q><small>−30 % Einnahmen, noch {Math.ceil(g.kalle.left)} s</small></div>
         <button onClick={() => buy(e.counterAd(), () => toast('kalle', 'Kalle ist abgezogen', '„Ich komm wieder, keine Frage!“'))}>Werbung<br />{cost(e.adCost)}</button></div>}
       {party && <div class="party"><b>{party.title}</b><span>{party.text}</span></div>}
@@ -127,6 +133,7 @@ export function App() {
         {tab === 'awards' && <><p class="info">{g.awards.length} von {AWARDS.length} Erfolgen</p><div class="awards">{AWARDS.map(a => { const has = g.awards.includes(a.id); return <div key={a.id} class={has ? 'has' : ''}><img src={icon(has ? (a.icon as IconName) : 'lock')} alt="" /><p><b>{a.name}</b>{a.text}</p></div>; })}</div></>}
       </div>
     </section>
+    {e.duel && <Duel engine={() => rt.e} done={() => { rt.save(); refresh(); }} />}
     {testOpen && <TestBar rt={rt} close={() => setTestOpen(false)} back={back} refresh={refresh} />}
     <div class="rotate"><img src={icon('doner')} alt="" /><p>Bitte dreh dein Gerät ins Hochformat.</p></div>
     {dlg && <Dialogs dlg={dlg} set={setDlg} rt={rt} move={move} refresh={refresh} />}
@@ -178,10 +185,10 @@ function ShopTab({ e, ok, open, sound, secret }: { e: Engine; ok: boolean; open:
     {!g.finished && <Card img={last ? 'kalle' : (`shop${g.shop + 1}` as IconName)} title={e.b.shops[g.shop].goalName} price={e.goalCost} label={last ? 'Übernehmen' : 'Ansehen'} can={g.money >= e.goalCost} buy={() => open('move')} bar={Math.min(1, g.money / e.goalCost)}>{last ? 'Dann bist du Dönerkönig.' : `Basispreis ${euro(e.b.shops[g.shop + 1].base)} statt ${euro(e.b.shops[g.shop].base)}`}</Card>}
     {e.b.shops.map((x, i) => i <= g.shop && <Card key={i} img={`shop${i}` as IconName} title={x.name} tag={i === g.shop ? 'Hier bist du' : 'Läuft weiter'}>{i === g.shop ? `Spielzeit hier: ${duration(s.shopTime[i] ?? 0)}` : `Bringt dauerhaft ${euro(g.old[i])}/s`}</Card>)}
     {g.finished && <Card img="shop3" title="Kalles Laden" tag="Gehört dir">Kalle spült jetzt Teller. Mit Schnurrbart.</Card>}
-    <div class="stats">{([['Spielzeit', duration(s.time)], ['Verkaufte Döner', num(s.sold, false)], ['Tipps', num(s.taps, false)], ['Bestes Trinkgeld', euro(s.bestTip)], ['Beste Serie', num(g.chef.best, false)], ['Insgesamt verdient', euro(s.earned)]]).map(([a, b]) => <p key={a}>{a}<b>{b}</b></p>)}</div>
+    <div class="stats">{([['Spielzeit', duration(s.time)], ['Verkaufte Döner', num(s.sold, false)], ['Tipps', num(s.taps, false)], ['Bestes Trinkgeld', euro(s.bestTip)], ['Beste Serie', num(g.chef.best, false)], ['Duelle gewonnen', `${g.duel.won} von ${g.duel.won + g.duel.lost}`], ['Insgesamt verdient', euro(s.earned)]]).map(([a, b]) => <p key={a}>{a}<b>{b}</b></p>)}</div>
     {!ok && <p class="info warn">Speichern klappt gerade nicht. Sichere deinen Stand mit dem Speicher-Code.</p>}
     <div class="row"><button onClick={sound} aria-pressed={g.sound}>Ton: {g.sound ? 'an' : 'aus'}</button><button onClick={() => open('code')}>Speicher-Code</button><button class="danger" onClick={() => open('reset1')}>Zurücksetzen</button></div>
-    <p class="info" onClick={secret}>Spieß Imperium, Version 1.4</p>
+    <p class="info" onClick={secret}>Spieß Imperium, Version 1.5</p>
   </>;
 }
 function Dialogs({ dlg, set, rt, move, refresh }: { dlg: Dialog; set: (d: Dialog | null) => void; rt: Runtime; move: () => void; refresh: () => void }) {
@@ -215,6 +222,6 @@ function TestBar({ rt, close, back, refresh }: { rt: Runtime; close: () => void;
   const e = rt.e, g = e.g;
   return <div class="test"><b>Test</b>{[1, 10, 60, 300].map(x => <button key={x} class={rt.speed === x ? 'on' : ''} onClick={() => { rt.speed = x; refresh(); }}>{x}×</button>)}
     <button class={rt.bot ? 'on' : ''} onClick={() => { rt.bot = rt.bot ? null : new Bot(rt.e, PLAYERS[1]); refresh(); }}>Bot</button>
-    <button onClick={() => { g.money += e.goalCost < Infinity ? e.goalCost : 1e9; refresh(); }}>+Geld</button><button onClick={() => { back(7200); refresh(); }}>2 h weg</button><button onClick={() => { if (g.shop) g.kalle.next = 0; }}>Kalle</button><button onClick={() => { g.rage = 1; }}>Rausch</button><button onClick={() => { g.gold.next = 0; }}>Gold</button>
+    <button onClick={() => { g.money += e.goalCost < Infinity ? e.goalCost : 1e9; refresh(); }}>+Geld</button><button onClick={() => { back(7200); refresh(); }}>2 h weg</button><button onClick={() => { if (g.shop) g.kalle.next = 0; }}>Kalle</button><button onClick={() => { g.rage = 1; }}>Rausch</button><button onClick={() => { g.gold.next = 0; }}>Gold</button><button onClick={() => { g.duel.next = 0; }}>Duell</button>
     <button onClick={() => { rt.save(); location.href = location.pathname; }}>Ende</button><button onClick={close}>×</button></div>;
 }

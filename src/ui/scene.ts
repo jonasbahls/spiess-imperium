@@ -162,7 +162,7 @@ export class Scene {
   }
   private boosts() {
     const c = this.c, g = this.engine().g, s = g.rageLeft > 0 ? `DÖNERRAUSCH ×${RAGE.factor}` : g.happyLeft > 0 ? `HAPPY HOUR ×${GOLD.happy.factor} · ${Math.ceil(g.happyLeft)} s` : g.openLeft > 0 ? `ERÖFFNUNG ×${OPENING.factor} · ${Math.floor(Math.ceil(g.openLeft) / 60)}:${String(Math.ceil(g.openLeft) % 60).padStart(2, '0')}` : ''; if (!s) return;
-    const k = 1 + Math.sin(this.t * 10) * 0.05; c.save(); c.translate(232, 62); c.scale(k, k); text(c, s, 0, 0, 21, g.rageLeft > 0 ? '#ffcf3a' : '#7cff9e', 6); c.restore();
+    const k = 1 + Math.sin(this.t * 10) * 0.05; c.save(); c.translate(232, g.duel.ready ? 212 : 62); c.scale(k, k); text(c, s, 0, 0, 21, g.rageLeft > 0 ? '#ffcf3a' : '#7cff9e', 6); c.restore();
     if (g.rageLeft > 0) { c.globalAlpha = 0.35 + Math.sin(this.t * 10) * 0.15; c.lineWidth = 12; c.strokeStyle = '#ff7a1a'; c.strokeRect(-this.ox, -this.oy, W + 2 * this.ox, H + this.oy); c.globalAlpha = 1; }
   }
   private golden() {

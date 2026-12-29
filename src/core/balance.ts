@@ -48,11 +48,11 @@ export const V1: Balance = {
 };
 
 /** Gültige Werte. */
-const toolCost = [0, 7, 120, 280, 10e3, 20e3, 7e6, 14e6, 1.4e9, 3.3e9];
+const toolCost = [0, 7, 120, 280, 10e3, 20e3, 8.5e6, 17e6, 1.8e9, 4e9];
 const shopCost = [
-  { price0: 6, train0: 210, tray0: 690, desk0: 1800, goal: 280e3 },
-  { price0: 630, train0: 22e3, tray0: 1500, desk0: 2300, goal: 60e6 },
-  { price0: 6100, train0: 740e3, tray0: 9e6, desk0: 190e3, goal: 28e9 },
+  { price0: 6, train0: 210, tray0: 690, desk0: 1800, goal: 350e3 },
+  { price0: 690, train0: 24e3, tray0: 1500, desk0: 2300, goal: 72e6 },
+  { price0: 6800, train0: 800e3, tray0: 9e6, desk0: 190e3, goal: 32e9 },
 ];
 export const BALANCE: Balance = {
   ...PLAN,
@@ -64,9 +64,9 @@ export const BALANCE: Balance = {
     { name: 'Tiefkühl-Spieß', cost: 55, shop: 0 },
     { name: 'Frisches Hähnchen', cost: 320, shop: 0 },
     { name: 'Kalb vom Metzger', cost: 6000, shop: 1 },
-    { name: 'Bio-Weiderind', cost: 15e6, shop: 1 },
-    { name: 'Dry-Aged-Rind', cost: 940e6, shop: 2 },
-    { name: 'Wagyu-Spieß', cost: 3.3e9, shop: 2 },
+    { name: 'Bio-Weiderind', cost: 18e6, shop: 1 },
+    { name: 'Dry-Aged-Rind', cost: 1.2e9, shop: 2 },
+    { name: 'Wagyu-Spieß', cost: 4e9, shop: 2 },
   ],
   trayMax: 6, deskMax: 3,
 };
@@ -94,6 +94,11 @@ export const GOLD = { first: 70, min: 100, max: 200, stay: 12, money: { p: 0.45,
  */
 export const CHEF = { pay: 5, step: 0.25, max: 3, first: 5, gap: 30, time: 12, length: 4, rage: 0.08 };
 export const chefFactor = (streak: number) => Math.min(CHEF.max, 1 + CHEF.step * streak);
+/**
+ * Döner-Duell gegen Kalle: 5 Döner zu je 5 Zutaten um die Wette. reward = Sekunden Einnahmen.
+ * pace = Kalles Zeit für alle 5 Döner; nach einem Sieg mal step, nach einer Niederlage geteilt durch step: So pendelt es sich bei jedem zweiten Sieg ein.
+ */
+export const DUEL = { min: 300, max: 480, reward: 240, doner: 5, items: 5, lock: 1, count: 3, pace: 26, step: 0.92, fastest: 8, slowest: 75, shuffleFrom: 1 };
 /** Aufträge: Belohnung in Sekunden Einnahmen. */
 export const JOB = { reward: 25, rage: 0.1 };
 /** Tempo beim Halten (Schnitte pro Sekunde); Wischen ist schneller. */
