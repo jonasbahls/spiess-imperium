@@ -16,6 +16,7 @@ export function check(raw: any): Game {
   const base = newGame(), g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins } } as Game;
   const s = g.stats, ok = num(g.money) && int(g.shop, 0, BALANCE.shops.length - 1) && int(g.level, 1, 2000) && int(g.tool, 0, BALANCE.tools.length - 1)
     && BALANCE.tools[g.tool].shop <= g.shop && int(g.hired, 0, 3) && nums(g.train, 3, x => int(x, 0, 2000)) && int(g.manager, 0, BALANCE.managerCost.length)
+    && int(g.tray, 0, BALANCE.trayMax) && int(g.desk, 0, BALANCE.deskMax) && int(g.beef, 0, BALANCE.beef.length - 1) && BALANCE.beef[g.beef].shop <= g.shop
     && nums(g.old, g.shop, x => num(x)) && num(g.last) && num(g.meat) && num(g.ema) && int(g.nextId, 0, 1e15) && nums(g.work, 3, x => num(x, 0, 1))
     && Array.isArray(g.awards) && g.awards.every(a => typeof a === 'string') && Array.isArray(g.hints) && g.hints.every(a => typeof a === 'string')
     && (g.bread === null || order(g.bread)) && Array.isArray(g.queue) && g.queue.length <= 20 && g.queue.every(q => q && num(q.id) && num(q.look) && num(q.wait) && order(q.order))

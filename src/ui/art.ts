@@ -137,10 +137,18 @@ export function coin(c: C, x: number, y: number, r: number, squash = 1) {
   oval(c, x, y, r * Math.max(0.15, squash), r, '#ffcf3a', 2.5); if (squash > 0.5) { oval(c, x, y, r * 0.66 * squash, r * 0.66, '#ffe27a', 0); text(c, '€', x, y + 0.5, r * 1.15, '#a86a00'); }
 }
 export function bread(c: C, x: number, y: number, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); path(c, 'M-20 7Q-20-11 0-12Q20-11 20 7Q0 13-20 7Z', '#e6a95a', 2.5); for (let i = 0; i < 4; i++) oval(c, -9 + i * 6, -3 + (i % 2) * 4, 1.5, 1, '#fff3d6', 0); c.restore(); }
-export function meat(c: C, x: number, y: number, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); for (let i = 0; i < 5; i++) oval(c, -11 + i * 5.5, (i % 2) * -5, 7, 4.5, i % 2 ? '#b9652f' : '#9c4f25', 2, 0.5 - i * 0.2); c.restore(); }
+/** Farben je Fleischsorte: dunkel, mittel, hell, Glanzstück */
+export const BEEF = [['#7d6250', '#a58a72', '#c4ab91', '#8d7a68'], ['#7a3a1c', '#b0602c', '#d2803f', '#8a4320'], ['#8f4f1c', '#d08a3c', '#eab072', '#a8622a'], ['#6d2f1c', '#a8512f', '#d17a4a', '#7a3517'], ['#5c1f16', '#94402a', '#c4623f', '#3f6b2a'], ['#3d1410', '#7a2a20', '#b0483a', '#e3b9a0'], ['#8c1f24', '#c43c3c', '#ffd9cc', '#ffcf3a']];
+export function kebab(c: C, x: number, y: number, s: number, k: number) {
+  const b = BEEF[k]; c.save(); c.translate(x, y); c.scale(s, s); path(c, 'M0-30V30', undefined, 7); path(c, 'M0-30V30', undefined, 3, '#cfd9e0');
+  path(c, 'M-20-22L-17-14L-19-7L-15 1L-16 8L-12 15L-12 22H12L12 15L16 8L15 1L19-7L17-14L20-22Z', b[1], 3); for (let i = 0; i < 9; i++) oval(c, ((i * 11) % 24) - 12 + (i > 5 ? 3 : 0), -17 + i * 4.3, 5, 2.4, b[[2, 0, 3][i % 3]], 0, 0.15); if (k === 6) star(c, 13, -20, 8); c.restore();
+}
+export function trayIcon(c: C) { path(c, 'M-28-8H28L22 20H-22Z', '#c9d2d8', 3); path(c, 'M-22-3H22L17 15H-17Z', '#8b979f', 2); for (const [x, y] of [[-10, 8], [9, 8], [0, 1], [-12, -5], [12, -5], [0, -10]]) meat(c, x, y, 0.62); }
+export function deskIcon(c: C) { rr(c, -29, -2, 58, 24, 5, '#a8572a', 3); rr(c, -30, -8, 60, 10, 4, '#d9a066', 3); doner(c, -13, -15, 0.36, 1, [0, 3]); doner(c, 14, -15, 0.36, 1, [0, 3]); }
+export function meat(c: C, x: number, y: number, s = 1, k = 1) { const b = BEEF[k]; c.save(); c.translate(x, y); c.scale(s, s); for (let i = 0; i < 5; i++) oval(c, -11 + i * 5.5, (i % 2) * -5, 7, 4.5, i % 2 ? b[1] : b[0], 2, 0.5 - i * 0.2); c.restore(); }
 
 /** Kleine Bilder für Karten und Knöpfe. */
-export type IconName = `tool${number}` | `tier${number}` | `staff${number}` | 'manager' | 'kalle' | 'coin' | 'crown' | 'star' | 'hand' | 'shop0' | 'shop1' | 'shop2' | 'shop3' | 'lock' | 'doner' | 'knife' | 'staff' | 'shop';
+export type IconName = `beef${number}` | 'tray' | 'desk' | `tool${number}` | `tier${number}` | `staff${number}` | 'manager' | 'kalle' | 'coin' | 'crown' | 'star' | 'hand' | 'shop0' | 'shop1' | 'shop2' | 'shop3' | 'lock' | 'doner' | 'knife' | 'staff' | 'shop';
 const cache = new Map<string, string>();
 export function icon(name: IconName): string {
   const old = cache.get(name); if (old) return old;
@@ -148,6 +156,9 @@ export function icon(name: IconName): string {
   const c = cv.getContext('2d')!; c.scale(S, S); c.translate(32, 32); c.lineJoin = 'round';
   const n = +name.replace(/\D/g, '');
   if (name.startsWith('tool')) tool(c, n, n === 5 ? -4 : n === 6 ? -2 : -5 + (n > 6 ? 0 : 4), n >= 7 ? 15 : 9, n >= 5 ? 0.62 : 0.74, 0.5);
+  else if (name.startsWith('beef')) kebab(c, 0, 0, 0.95, n);
+  else if (name === 'tray') trayIcon(c);
+  else if (name === 'desk') deskIcon(c);
   else if (name === 'knife') tool(c, 4, 0, 8, 0.72, 0.5);
   else if (name.startsWith('tier') || name === 'doner') doner(c, 0, 5, 0.76, name === 'doner' ? 1 : n, [0, 3, 1]);
   else if (name === 'staff' || /^staff\d/.test(name)) person(c, 0, 37, 0.58, STAFF[name === 'staff' ? 1 : n]);

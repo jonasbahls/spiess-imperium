@@ -195,8 +195,8 @@ export class Scene {
     // Fleischkegel mit umlaufenden Stücken
     const half = (y: number) => 41 - ((y - y0) / (y1 - y0)) * 15; c.save(); c.beginPath(); c.moveTo(x - half(y0), y0);
     for (let y = y0; y <= y1; y += 7) c.lineTo(x + half(y) + (Math.round((y - y0) / 7) % 2 ? 2.6 : -1.2), y); for (let y = y1; y >= y0; y -= 7) c.lineTo(x - half(y) - (Math.round((y - y0) / 7) % 2 ? 2.6 : -1.2), y); c.closePath();
-    const m = c.createLinearGradient(x - 42, 0, x + 42, 0); m.addColorStop(0, '#7a3a1c'); m.addColorStop(0.4, '#c8763a'); m.addColorStop(0.65, '#b0602c'); m.addColorStop(1, '#6d3016'); c.fillStyle = m; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke(); c.clip();
-    for (let r = 0; r < 11; r++) for (let j = 0; j < 5; j++) { const a = this.spin + j * 1.2566 + r * 0.83, s = Math.sin(a); if (s < 0) continue; const y = y0 + 8 + r * 13.4; oval(c, x + Math.cos(a) * half(y), y + (j % 2) * 3, 9 * s + 1, 4.2, ['#e09a55', '#8a4320', '#d2803f', '#7a3517', '#eab072'][(j + r) % 5], 0, 0.12); }
+    const col = A.BEEF[g.beef], m = c.createLinearGradient(x - 42, 0, x + 42, 0); m.addColorStop(0, col[0]); m.addColorStop(0.45, col[1]); m.addColorStop(0.65, col[1]); m.addColorStop(1, col[0]); c.fillStyle = m; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke(); c.clip();
+    for (let r = 0; r < 11; r++) for (let j = 0; j < 5; j++) { const a = this.spin + j * 1.2566 + r * 0.83, s = Math.sin(a); if (s < 0) continue; const y = y0 + 8 + r * 13.4; oval(c, x + Math.cos(a) * half(y), y + (j % 2) * 3, 9 * s + 1, 4.2, [col[2], col[0], col[3], col[2], col[0]][(j + r) % 5], 0, 0.12); }
     c.restore(); path(c, `M${x - 36} 60Q${x} 48 ${x + 36} 60L${x + 40} 68Q${x} 58 ${x - 40} 68Z`, '#f3d9a0', 3); oval(c, x, 217, 36, 6, '#9aa6ad', 3);
     // Werkzeug
     const sw = this.swing, hired = g.hired > SCHNITT, bx = hired ? 116 : 122, on = sw > 0.15; A.tool(c, g.tool, bx - sw * 16, (hired ? 196 : 200) - Math.sin(sw * Math.PI) * 26, 0.95, 0.12 - sw * 0.75 + (g.tool === 7 && on ? Math.sin(this.t * 80) * 0.04 : 0), on);
@@ -205,11 +205,16 @@ export class Scene {
   private goods(auto: boolean) {
     const c = this.c, e = this.engine(), g = e.g, n = Math.floor(g.meat), cap = e.meatCap, tier = A.tierOf(g.level);
     // Fleischschale
-    path(c, 'M8 246H126L118 292H16Z', '#c9d2d8', 3); path(c, 'M14 252H120L114 286H20Z', '#8b979f', 2);
-    for (let i = 0; i < n; i++) { const per = Math.ceil(cap / 2), row = cap > 3 ? Math.floor(i / per) : 0, k = cap > 3 ? i % per : i, m = cap > 3 ? per : 3; A.meat(c, 67 + (k - (m - 1) / 2) * (88 / m), 276 - row * 13, cap > 3 ? 0.72 : 0.95); }
+    // Jede Ausbaustufe macht die Schale höher; ein Schild zeigt Vorrat und Plätze.
+    const top = 246 - g.tray * 3, per = cap > 14 ? 7 : cap > 8 ? 5 : cap > 3 ? 4 : 3, rows = Math.ceil(cap / per), rh = Math.min(13, (276 - top - 6) / Math.max(1, rows - 1));
+    path(c, `M8 ${top}H126L118 292H16Z`, ['#c9d2d8', '#c9d2d8', '#b9d3df', '#b9d3df', '#e8d9a0', '#e8d9a0', '#ffcf3a'][g.tray], 3); path(c, `M14 ${top + 6}H120L114 286H20Z`, '#8b979f', 2);
+    const ms = cap > 14 ? 0.5 : cap > 8 ? 0.62 : cap > 3 ? 0.72 : 0.95; for (let i = 0; i < n; i++) A.meat(c, 67 + ((i % per) - (per - 1) / 2) * (88 / per), 277 - Math.floor(i / per) * rh, ms, g.beef);
+    if (g.tray) { rr(c, 92, top - 12, 38, 17, 6, '#fffaf0', 2.5); text(c, `${n}/${cap}`, 111, top - 3, 11, INK); }
     if (n < cap) { rr(c, 20, 288, 94, 10, 5, '#3a2320', 2.5); const f = (g.meat - n) * 90; if (f > 3) rr(c, 22, 290, f, 6, 3, '#ffb13a', 0); } else { rr(c, 34, 286, 66, 15, 7, '#7cc142', 2.5); text(c, 'VOLL', 67, 294, 11, '#fff', 2.5); }
     if (auto) { // fertige Döner stauen sich vor der Kasse
-      g.ready.forEach((_, i) => A.doner(c, 158 + i * (112 / Math.max(5, e.readyCap - 1)), 270 + (i % 2) * 8, 0.52, tier, [0, 3, 1])); this.register(); return;
+      const lanes = g.desk + 1, w = 160 / lanes; for (let i = 0; i < lanes; i++) { rr(c, 142 + i * w, 252, w - 6, 40, 7, '#a8572a', 2.5); rr(c, 146 + i * w, 256, w - 14, 30, 4, '#c98a4a', 0); }
+      g.ready.forEach((_, i) => { const l = i % lanes, k = Math.floor(i / lanes), deep = Math.ceil(e.readyCap / lanes); A.doner(c, 142 + (l + 0.5) * w - 3 + (lanes === 1 ? (k - (deep - 1) / 2) * 27 : 0), 279 - (lanes === 1 ? (k % 2) * 6 : k * 8), lanes === 1 ? 0.46 : 0.42, tier, [0, 3, 1]); });
+      this.register(); return;
     }
     const pb = 1 - (this.press.bread ?? 0) * 0.08; c.save(); c.translate(164, 268); c.scale(pb, pb); A.bread(c, -11, -14, 0.85); A.bread(c, 12, -15, 0.85); A.bread(c, 0, -20, 0.85); path(c, 'M-31-10H31L25 24H-25Z', '#c98a4a', 3); path(c, 'M-28 1H28M-27 12H27M-14-9V23M0-9V23M14-9V23', undefined, 1.6, '#8a5426'); c.restore();
     rr(c, 204, 252, 94, 42, 8, '#a8572a', 3); rr(c, 210, 257, 82, 30, 5, '#c98a4a', 0);
@@ -238,18 +243,18 @@ export class Scene {
   private stations() {
     const c = this.c, e = this.engine(), g = e.g, w = W / 3;
     [SCHNITT, BELEG, KASSE].forEach((i, k) => {
-      const x = k * w + 5, has = g.hired > i, slow = g.hired >= 3 && e.slowest === i, y = FRONT + 9 + (this.press['s' + i] ?? 0) * 3, name = ['Kasse', 'Belegen', 'Schneiden'][i];
+      const x = k * w + 5, has = g.hired > i, slow = g.hired >= 3 && e.slowest === i, y = FRONT + 9 + (this.press['s' + i] ?? 0) * 3, name = ['Kasse', 'Belegen', 'Schneiden'][i], multi = has && i !== SCHNITT && g.desk > 0;
       rr(c, x, y + 4, w - 10, 78, 13, INK, 0); rr(c, x, y, w - 10, 78, 13, slow ? '#ffd9c9' : '#fffaf0', slow ? 4 : 3, slow ? '#e8412c' : INK);
-      text(c, name, x + (w - 10) / 2, y + 17, 16, INK); text(c, has ? seconds(e.staffTime(i)) + ' pro Döner' : 'machst du!', x + (w - 10) / 2, y + 35, 11.5, '#7a5140');
+      text(c, multi ? `${g.desk + 1}× ${name}` : name, x + (w - 10) / 2, y + 17, 16, INK); text(c, has ? seconds(e.staffTime(i)) + ' pro Döner' : 'machst du!', x + (w - 10) / 2, y + 35, 11.5, '#7a5140');
       rr(c, x + 10, y + 46, w - 30, 9, 5, '#e4d3bd', 2); const f = Math.min(1, has ? g.work[i] : g.meat % 1); if (f > 0.05) rr(c, x + 11, y + 47, (w - 32) * f, 7, 4, slow ? '#e8412c' : '#5fae3a', 0);
       text(c, slow ? 'ENGPASS: hilf mit!' : has ? 'tippen = mithelfen' : 'tippen!', x + (w - 10) / 2, y + 67, 10.5, slow ? '#c22f1e' : '#9a7a68');
     });
   }
   private effects(dt: number) {
-    const c = this.c;
+    const c = this.c, g = this.engine().g;
     for (const p of this.parts) {
       p.life -= dt; const f = Math.max(0, p.life / p.max); if (p.kind !== 'slash') { p.x += p.vx * dt; p.y += p.vy * dt; }
-      if (p.kind === 'meat') { p.vy += 620 * dt; if (p.y > 272) p.life = 0; c.save(); c.translate(p.x, p.y); c.rotate(p.a + p.life * 6); oval(c, 0, 0, p.r, p.r * 0.55, '#b9652f', 2); c.restore(); }
+      if (p.kind === 'meat') { p.vy += 620 * dt; if (p.y > 272) p.life = 0; c.save(); c.translate(p.x, p.y); c.rotate(p.a + p.life * 6); oval(c, 0, 0, p.r, p.r * 0.55, A.BEEF[g.beef][1], 2); c.restore(); }
       if (p.kind === 'coin') { p.vy += 620 * dt; c.globalAlpha = Math.min(1, f * 3); A.coin(c, p.x, p.y, p.r, Math.abs(Math.cos(p.a + this.t * 9))); }
       if (p.kind === 'spark') { c.globalAlpha = f; path(c, `M${p.x} ${p.y}l${-p.vx * 0.05} ${-p.vy * 0.05}`, undefined, p.r, p.col); }
       if (p.kind === 'smoke') { c.globalAlpha = f; oval(c, p.x, p.y, p.r * (2 - f), p.r * (2 - f), p.col, 0); }

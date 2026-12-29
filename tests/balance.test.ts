@@ -28,6 +28,11 @@ test('Tempo der Käufe', () => {
   expect(Math.max(...N.buys.map((x, i) => x.t - (N.buys[i - 1]?.t ?? 0)))).toBeLessThan(5.5 * 60);
 });
 test('Alle Werkzeuge werden gekauft', () => { for (const r of R) expect(r.end.tool).toBe(9); });
+test('Fleisch, Theke und Schale werden genutzt, die Schale nicht gleich am Anfang', () => {
+  for (const r of R) expect(r.end.beef).toBe(b.beef.length - 1);
+  for (const s of [0, 1, 2]) for (const k of ['Theke', 'Schale']) expect(N.buys.some(x => x.shop === s && x.kind === k), k).toBe(true);
+  expect(at('Schale 1')).toBeGreaterThan(10);
+});
 test('Neue Läden starten schneller', () => {
   const tenth = [0, 1, 2].map(s => N.buys.filter(x => x.shop === s)[9].t - (s ? N.shopEnd[s - 1] : 0));
   expect(tenth[1]).toBeLessThan(tenth[0]); expect(tenth[2]).toBeLessThan(tenth[0]);

@@ -2,7 +2,7 @@ import * as B from './balance.ts';
 import type { Balance } from './balance.ts';
 
 export type Player = { name: string; tps: number; active: number; cheapest?: boolean; sessions?: { play: number; gaps: number[] } };
-export type State = { shop: number; money: number; level: number; tool: number; hired: number; train: number[]; manager: number; old: number[] };
+export type State = { shop: number; money: number; level: number; tool: number; hired: number; train: number[]; manager: number; tray: number; desk: number; beef: number; old: number[] };
 export type Buy = { t: number; what: string; cost: number; shop: number; kind: string; gain: number };
 export type Result = { shopEnd: number[]; total: number; buys: Buy[]; offline: number; end: State; days: number; startRates: number[] };
 
@@ -13,7 +13,7 @@ export type Result = { shopEnd: number[]; total: number; buys: Buy[]; offline: n
 export function rate(b: Balance, s: State, p: Player): number {
   const own = [B.HAND[0], B.HAND[1], b.tools[s.tool].taps / p.tps];
   const st = [0, 1, 2].map(i => i < s.hired
-    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
+    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
     : { base: 0, cost: own[i] }).sort((x, y) => x.base - y.base);
   let budget = p.active, r = st[0].base, cost = 0;
   for (let i = 0; i < 3; i++) {
@@ -25,7 +25,7 @@ export function rate(b: Balance, s: State, p: Player): number {
   return r;
 }
 export function ownIncome(b: Balance, s: State, p: Player): number {
-  const price = B.unitPrice(b, s.shop, s.level, s.tool);
+  const price = B.unitPrice(b, s.shop, s.level, s.tool, s.beef);
   return rate(b, s, p) * (s.hired > B.BELEG ? B.staffSale(price, s.train[B.BELEG]) : price * (1 + B.TIP_MAX * 0.8));
 }
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -36,11 +36,16 @@ export type Opt = { what: string; kind: string; cost: number; next: State; saveU
 export const BACK = 1 / 3;
 /** Filialleiter kaufen, sobald die Stufe höchstens so viele Sekunden Einnahmen kostet. */
 export const FL_WAIT = 60;
+export const TRAY_WAIT = 20;
 export const HIRE_WAIT = 150;
 export function options(b: Balance, s: State): Opt[] {
   const o: Opt[] = [{ what: `Preis ${s.level + 1}`, kind: 'Preis', cost: B.priceCost(b, s.shop, s.level), next: { ...s, level: s.level + 1 } }];
   const t = b.tools[s.tool + 1];
   if (t && t.shop <= s.shop) o.push({ what: t.name, kind: 'Werkzeug', cost: t.cost, next: { ...s, tool: s.tool + 1 } });
+  const beef = B.beefCost(b, s.shop, s.beef), tray = B.trayCost(b, s.shop, s.tray), desk = B.deskCost(b, s.shop, s.desk);
+  if (beef < Infinity) o.push({ what: b.beef[s.beef + 1].name, kind: 'Fleisch', cost: beef, next: { ...s, beef: s.beef + 1 } });
+  if (tray < Infinity && s.hired > B.KASSE) o.push({ what: `Schale ${s.tray + 1}`, kind: 'Schale', cost: tray, next: { ...s, tray: s.tray + 1 } });
+  if (desk < Infinity && s.hired > B.BELEG) o.push({ what: `Theke ${s.desk + 1}`, kind: 'Theke', cost: desk, next: { ...s, desk: s.desk + 1 } });
   const names = ['Kassierer', 'Beleger', 'Schneider'];
   if (s.hired < 3) o.push({ what: names[s.hired], kind: 'Personal', cost: b.hire[s.hired], next: { ...s, hired: s.hired + 1 } });
   for (let i = 0; i < s.hired; i++) o.push({
@@ -81,6 +86,9 @@ export function choose(b: Balance, s: State, p: Player, manager = false): Opt | 
     }
     if (cost / inc < HIRE_WAIT && s.money + inc * HIRE_WAIT > cost && toGoal > 120) best = { ...h, saveUp: cost };
   }
+  // Die Schale bringt online nichts Zählbares: nebenbei mitnehmen, wenn sie wenig kostet.
+  const tray = B.trayCost(b, s.shop, s.tray);
+  if (!p.cheapest && p.active < 1 && s.hired === 3 && tray < inc * TRAY_WAIT && toGoal > 300) best = { what: `Schale ${s.tray + 1}`, kind: 'Schale', cost: tray, next: { ...s, tray: s.tray + 1 } };
   // Filialleiter: siehe FL_WAIT
   if (manager && s.shop >= 1 && s.manager < b.managerCost.length) {
     const cost = b.managerCost[s.manager];
@@ -92,7 +100,7 @@ export function choose(b: Balance, s: State, p: Player, manager = false): Opt | 
 }
 
 export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: number; useOffline?: boolean; manager?: boolean } = {}): Result {
-  let s: State = { shop: 0, money: 0, level: 1, tool: 0, hired: 0, train: [0, 0, 0], manager: 0, old: [] };
+  let s: State = { shop: 0, money: 0, level: 1, tool: 0, hired: 0, train: [0, 0, 0], manager: 0, tray: 0, desk: 0, beef: 0, old: [] };
   let t = 0, offline = 0, gapNo = 0, nextGap = p.sessions?.play ?? Infinity, days = 0;
   const buys: Buy[] = [], shopEnd: number[] = [], startRates: number[] = [];
   const dt = 0.25;
@@ -114,8 +122,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
       nextGap += p.sessions!.play;
       const gap = p.sessions!.gaps[gapNo++ % p.sessions!.gaps.length]; days += (gap + p.sessions!.play) / 86400;
       if (o.useOffline && s.hired === 3) {
-        const auto = B.autoRate(b, s.train, s.tool) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool), s.train[1]) + sum(s.old);
-        const e = auto * B.offlineShare(b, s.manager) * Math.min(gap, 3600 * B.offlineHours(b, s.manager));
+        const auto = B.autoRate(b, s.train, s.tool, s.desk) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool, s.beef), s.train[1]) + sum(s.old);
+        const e = auto * B.offlineShare(b, s.manager) * Math.min(gap, 3600 * B.offlineHours(b, s.manager, s.tray));
         offline += e; s.money += e;
         if (kalleLeft > 0) { kalleLeft = 0; kalleAt = t + B.KALLE.every; }
       }
@@ -126,7 +134,7 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
         buys.push({ t, what: b.shops[s.shop].goalName, cost: b.shops[s.shop].goal, shop: s.shop, kind: 'Ziel', gain: 0 });
         shopEnd.push(t);
         if (s.shop === b.shops.length - 1) return { shopEnd, total: t, buys, offline, end: s, days, startRates };
-        s = { ...s, shop: s.shop + 1, money: 0, level: 1, train: [0, 0, 0], old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
+        s = { ...s, shop: s.shop + 1, money: 0, level: 1, train: [0, 0, 0], tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
         startRates.push(income(b, s, p));
         if (s.shop === B.KALLE.fromShop) kalleAt = t + B.KALLE.every;
         pick(); break;

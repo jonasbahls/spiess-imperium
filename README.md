@@ -18,6 +18,7 @@ Tests: `npm test`. Balancing-Bericht neu erzeugen: `npm run sim`.
 - `src/core/balance.ts`: alle Werte und Formeln, gemeinsam für Spiel und Simulation. Weitere Läden kommen in `shops` dazu (Aussehen in `src/ui/scene.ts`).
 - `src/core/engine.ts`: Spielablauf ohne Oberfläche
 - `src/core/planner.ts`: Simulation der Spielertypen, `bot.ts`: spielt das echte Spiel
+- Verbesserungen: Preis-Stufe, Werkzeug, Fleischsorte, Fleischschale, Theke, Training, Filialleiter
 - `src/ui`: Oberfläche und Grafiken, `src/services`: Speichern, Geräusche, Updates
 - `docs/BALANCING.md`: Ergebnisse vorher und nachher
 

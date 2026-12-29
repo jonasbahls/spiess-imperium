@@ -12,8 +12,9 @@ test('Kaputter Stand: Sicherung wird benutzt, Original bleibt liegen', () => {
   expect(load(s)!.level).toBe(12); expect(s.m.get('spiess.broken')).toBe('{kaputt');
 });
 test('Alter Stand ohne neue Felder bleibt ladbar', () => {
-  const s = mem(), g: any = played(); delete g.hints; delete g.stats.ads; s.m.set('spiess.save', JSON.stringify(g));
-  expect(load(s)).toMatchObject({ level: 12, hints: [], stats: { ads: 0 } });
+  const s = mem(), g: any = played(); delete g.hints; delete g.stats.ads; delete g.tray; delete g.desk; delete g.beef; // Stand aus Version 1.0
+  s.m.set('spiess.save', JSON.stringify(g));
+  expect(load(s)).toMatchObject({ level: 12, hints: [], tray: 0, desk: 0, beef: 0, stats: { ads: 0 } });
 });
 test('Speicher-Code', () => {
   const g = played(), c = toCode(g), back = fromCode(` ${c.slice(0, 40)}\n${c.slice(40)} `);

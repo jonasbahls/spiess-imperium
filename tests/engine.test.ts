@@ -47,6 +47,20 @@ test('Kalle: 45 Sekunden 30 % weniger, Werbung beendet sofort', () => {
   const c = e.adCost, n = e.g.money; expect(c).toBeCloseTo(800); e.counterAd(); expect(e.kalleOn).toBe(false); expect(e.g.money).toBeCloseTo(n - c);
   e.tick(350); expect(e.kalleOn).toBe(false); e.tick(11); expect(e.kalleOn).toBe(true); e.tick(45.1); expect(e.kalleOn).toBe(false);
 });
+test('Fleischschale: erst mit Kassierer, mehr Plätze, längere Offline-Zeit', () => {
+  const e = make({ money: 1e9 }); expect(e.buyTray()).toBe(false); e.hire(); expect(e.buyTray()).toBe(true);
+  for (let i = 0; i < 99; i++) e.tapSpit(); expect(Math.floor(e.g.meat)).toBe(5); expect(e.offlineHours).toBeCloseTo(2 + 1 / 6);
+  for (let i = 0; i < 20; i++) e.buyTray(); expect(e.g.tray).toBe(B.BALANCE.trayMax); expect(e.meatCap).toBe(15);
+});
+test('Theke: erst mit Beleger, Beleger und Kassierer arbeiten mehrfach', () => {
+  const e = make({ money: 1e9, hired: 1 }); expect(e.buyDesk()).toBe(false); e.hire(); expect(e.buyDesk()).toBe(true); expect(e.staffTime(0)).toBeCloseTo(3); expect(e.staffTime(1)).toBeCloseTo(4.5); expect(e.staffTime(2)).toBeCloseTo(24);
+  const run = (desk: number) => { const f = make({ shop: 2, old: [0, 0], hired: 3, tool: 9, desk }); f.g.finished = true; f.tick(3000); return f.g.stats.sold; };
+  expect(run(1) / run(0)).toBeCloseTo(2, 1); expect(run(3) / run(0)).toBeCloseTo(4, 1);
+});
+test('Fleischsorte hebt den Preis und bleibt beim Ladenwechsel, Schale und Theke nicht', () => {
+  const e = make({ money: 1e9, hired: 3, tray: 2, desk: 1 }), p = e.price; expect(e.buyBeef()).toBe(true); expect(e.price).toBeCloseTo(p * 1.2); e.buyBeef(); expect(e.buyBeef()).toBe(false); // nächste Sorte erst in Laden 2
+  e.buyGoal(); expect(e.g).toMatchObject({ beef: 2, tray: 0, desk: 0 });
+});
 test('Offline', () => {
   const e = make({ hired: 3, train: [5, 5, 5] }), i = e.income;
   expect(e.offlineGain(3600)).toBeCloseTo(i * 1800); expect(e.offlineGain(1e6)).toBeCloseTo(i * 3600); expect(e.offlineGain(-5)).toBe(0);
@@ -54,12 +68,12 @@ test('Offline', () => {
   expect(make({ hired: 2 }).offlineGain(3600)).toBe(0);
 });
 test('Personal nur in der richtigen Reihenfolge, Geld wird nie negativ', () => {
-  const e = make({ money: 740 }); expect(e.buyTrain(0)).toBe(false); expect(e.hire()).toBe(true); expect(e.hire()).toBe(true); expect(e.g.money).toBe(0); expect(e.hire()).toBe(false); expect(e.g.hired).toBe(2);
+  const e = make({ money: B.BALANCE.hire[0] + B.BALANCE.hire[1] }); expect(e.buyTrain(0)).toBe(false); expect(e.hire()).toBe(true); expect(e.hire()).toBe(true); expect(e.g.money).toBe(0); expect(e.hire()).toBe(false); expect(e.g.hired).toBe(2);
 });
 for (const p of PLAYERS) test(`Kompletter Durchlauf im echten Spiel: ${p.name}`, () => {
   const e = make(), bot = new Bot(e, p);
   while (!e.g.finished && e.g.stats.time < 36000) { bot.tick(0.05); e.tick(0.05); e.events.length = 0; }
   expect(e.g.finished).toBe(true); expect(e.g.stats.time / 3600).toBeGreaterThan(2.75); expect(e.g.stats.time / 3600).toBeLessThan(4.5);
-  expect(e.g.tool).toBe(B.BALANCE.tools.length - 1); expect(e.g.awards.length).toBe(AWARDS.length);
+  expect(e.g.tool).toBe(B.BALANCE.tools.length - 1); expect(e.g.beef).toBe(B.BALANCE.beef.length - 1); expect(e.g.awards.length).toBe(AWARDS.length);
   const n = e.g.stats.sold; e.tick(60); expect(e.g.stats.sold).toBeGreaterThan(n); expect(e.kalleOn).toBe(false); // endlos weiter
 });

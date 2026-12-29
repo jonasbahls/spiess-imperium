@@ -1,6 +1,7 @@
 // Schreibt docs/BALANCING.md: Vergleich der Plan-Werte mit den gültigen Werten. Start: npm run sim
 import { writeFileSync } from 'node:fs';
-import { BALANCE, PLAN, type Balance } from '../src/core/balance.ts';
+import { BALANCE, PLAN, V1, type Balance } from '../src/core/balance.ts';
+import * as B from '../src/core/balance.ts';
 import { Bot } from '../src/core/bot.ts';
 import { Engine, newGame } from '../src/core/engine.ts';
 import { PLAYERS, simulate, type Player, type Result } from '../src/core/planner.ts';
@@ -15,12 +16,13 @@ const table = (b: Balance) => ['| Spielertyp | Laden 1 | Laden 2 | Laden 3 | Ges
 const gap = (r: Result) => Math.max(...r.buys.map((x, i) => x.t - (r.buys[i - 1]?.t ?? 0))) / 60;
 const facts = (b: Balance) => { const r = simulate(b, N); return [`${r.buys[0].t.toFixed(0)} s`, r.buys.filter(x => x.t <= 300).length, at(r, 'Kassierer') + ' min', at(r, 'Beleger') + ' min', at(r, 'Schneider') + ' min', gap(r).toFixed(1).replace('.', ',') + ' min', `${r.end.tool + 1} von 10`]; };
 const names = ['Erster Kauf (Normal)', 'Käufe in den ersten 5 Minuten', 'Kassierer', 'Beleger', 'Schneider', 'Längste Zeit ohne Kauf', 'Werkzeuge vor dem Ende'], goal = ['etwa 30 s', 'etwa 9', '9 ± 5 min', '19 ± 5 min', '27 ± 5 min', 'etwa 5 min', '10 von 10'];
-const A = facts(PLAN), Z = facts(BALANCE);
+const A = facts(PLAN), V = facts(V1), Z = facts(BALANCE);
 const diff: string[] = [];
-const d = (n: string, a: number, b: number) => a !== b && diff.push(`| ${n} | ${de(a)} € | ${de(b)} € |`);
-PLAN.tools.forEach((t, i) => d(t.name, t.cost, BALANCE.tools[i].cost));
-PLAN.hire.forEach((x, i) => d(['Kassierer', 'Beleger', 'Schneider'][i] + ' einstellen', x, BALANCE.hire[i]));
-PLAN.shops.forEach((s, i) => { const n = `Laden ${i + 1}: `; d(n + 'Startkosten Preis-Stufe', s.price0, BALANCE.shops[i].price0); d(n + 'Startkosten Training', s.train0, BALANCE.shops[i].train0); d(n + 'Ziel', s.goal, BALANCE.shops[i].goal); });
+const d = (n: string, a: number, v: number, b: number) => (a !== b || v !== b) && diff.push(`| ${n} | ${de(a)} € | ${de(v)} € | ${de(b)} € |`);
+PLAN.tools.forEach((t, i) => d(t.name, t.cost, V1.tools[i].cost, BALANCE.tools[i].cost));
+PLAN.hire.forEach((x, i) => d(['Kassierer', 'Beleger', 'Schneider'][i] + ' einstellen', x, V1.hire[i], BALANCE.hire[i]));
+PLAN.shops.forEach((s, i) => { for (const [k, w] of [['price0', 'Startkosten Preis-Stufe'], ['train0', 'Startkosten Training'], ['goal', 'Ziel']] as const) d(`Laden ${i + 1}: ${w}`, s[k], V1.shops[i][k], BALANCE.shops[i][k]); });
+const extra = BALANCE.shops.flatMap((s, i) => [['Fleischschale', B.TRAY_COST, s.tray0, BALANCE.trayMax], ['Theke', B.DESK_COST, s.desk0, BALANCE.deskMax]].map(([n, f, c, m]) => `| ${n}, Laden ${i + 1} | ${Array.from({ length: +m }, (_, k) => de(Math.round(+c * (+f) ** k)) + ' €').join(', ')} |`));
 
 const base = simulate(BALANCE, N, { kalle: true, react: 5 }).total;
 const off = [15, 30, 45].flatMap(play => [false, true].map(manager => {
@@ -28,7 +30,7 @@ const off = [15, 30, 45].flatMap(play => [false, true].map(manager => {
   const r = simulate(BALANCE, p, { kalle: true, react: 5, useOffline: true, manager });
   return `| 3 × ${play} min | ${manager ? 'ja' : 'nein'} | ${h(r.total)} | ${((1 - r.total / base) * 100).toFixed(0)} % | ${r.days.toFixed(1).replace('.', ',')} Tage |`;
 }));
-const r = simulate(BALANCE, N), kinds = ['Preis', 'Werkzeug', 'Training Kassierer', 'Training Beleger', 'Training Schneider'];
+const r = simulate(BALANCE, N), kinds = ['Preis', 'Werkzeug', 'Fleisch', 'Theke', 'Schale', 'Training Kassierer', 'Training Beleger', 'Training Schneider'];
 const kindRows = kinds.map(k => { const c = r.buys.filter(b => b.kind === k); return `| ${k} | ${c.length} | ${[0, 1, 2].map(s => { const all = r.buys.filter(b => b.shop === s && kinds.includes(b.kind)); return (100 * all.filter(b => b.kind === k).reduce((a, b) => a + b.cost, 0) / all.reduce((a, b) => a + b.cost, 0)).toFixed(0) + ' %'; }).join(' | ')} |`; });
 const tools = r.buys.filter(b => b.kind === 'Werkzeug').map(b => `| ${b.what} | ${min(b.t)} min | +${(b.gain * 100).toFixed(0)} % |`);
 const start = [0, 1, 2].map(s => { const t0 = s ? r.shopEnd[s - 1] : 0, b = r.buys.filter(x => x.shop === s); return `| Laden ${s + 1} | ${(b[0].t - t0).toFixed(0)} s | ${((b[9].t - t0) / 60).toFixed(1).replace('.', ',')} min |`; });
@@ -44,20 +46,32 @@ Erzeugt mit \`npm run sim\`. Simulation und Spiel benutzen dieselben Formeln und
 ## Vorher: Werte aus dem Plan
 ${table(PLAN)}
 
-## Nachher: gültige Werte
+## Version 1.0
+${table(V1)}
+
+## Jetzt: mit Fleischschale, Theke und Fleischsorten
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
-| Vorgabe | Soll | vorher | nachher |
-|---|---|---|---|
-${names.map((n, i) => `| ${n} | ${goal[i]} | ${A[i]} | ${Z[i]} |`).join('\n')}
+| Vorgabe | Soll | Plan | Version 1.0 | jetzt |
+|---|---|---|---|---|
+${names.map((n, i) => `| ${n} | ${goal[i]} | ${A[i]} | ${V[i]} | ${Z[i]} |`).join('\n')}
 
 ## Geänderte Werte
-Nur Kosten und Ziele, keine Spielregeln.
+Kosten und Ziele. Die neuen Verbesserungen bringen viel Geld, deshalb sind vor allem die Ziele gestiegen.
 
-| Wert | vorher | nachher |
-|---|---|---|
+| Wert | Plan | Version 1.0 | jetzt |
+|---|---|---|---|
 ${diff.join('\n')}
+
+## Neue Verbesserungen
+- **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. ${BALANCE.beef.slice(1).map(x => `${x.name} ${de(x.cost)} € (ab Laden ${x.shop + 1})`).join(', ')}.
+- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr und 10 Minuten mehr Offline-Zeit. Startet in jedem Laden neu.
+- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer einen Döner mehr gleichzeitig. Startet in jedem Laden neu.
+
+| Ausbau | Kosten je Stufe |
+|---|---|
+${extra.join('\n')}
 
 ## Offline
 Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: ${h(base)}.
@@ -66,7 +80,7 @@ Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden
 |---|---|---|---|---|
 ${off.join('\n')}
 
-Bei sehr kurzen Sitzungen (15 Minuten) spart Offline mehr als 40 %, weil auf jede Spielminute mehr Pause kommt.
+Je kürzer die Sitzungen, desto mehr spart Offline, weil auf jede Spielminute mehr Pause kommt.
 
 ## Wofür das Geld ausgegeben wird (Normal)
 | Art | Käufe | Anteil Laden 1 | Laden 2 | Laden 3 |
@@ -92,6 +106,7 @@ ${bot.join('\n')}
 ## Annahmen der Simulation
 - Freie Stationen macht der Spieler ganz. An einer besetzten Station zählt jeder Handgriff 0,33-fach.
 - „Das Lohnendste“ ist die kleinste Summe aus Wartezeit und Amortisation. Die Stufen bis zur nächsten Preis-Verdopplung zählen dabei auch als Paket, weil das Spiel sie anzeigt.
+- Die Fleischschale bringt online keine zählbaren Einnahmen. Die Typen „Normal“ und „Gemütlich“ kaufen sie nebenbei, sobald sie höchstens 20 Sekunden Einnahmen kostet.
 - Personal wird eingestellt, sobald Person und Einarbeitung höchstens 150 Sekunden Einnahmen kosten. Direkt nach dem Einstellen von Beleger und Schneider sinken die Einnahmen, bis sie eingearbeitet sind.
 - Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis ${gap(simulate(BALANCE, PLAYERS[0])).toFixed(0)} Minuten).
 - „Planlos“ kauft immer das Billigste, spart aber auf das Ladenziel, sobald es in 5 Minuten erreichbar ist.
