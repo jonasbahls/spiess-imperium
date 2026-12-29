@@ -1,0 +1,66 @@
+/* Spielt das echte Spiel über dieselben Handgriffe wie ein Mensch. Für Tests und den Testmodus. */
+import { BALANCE, HAND, BELEG, KASSE, SCHNITT } from './balance.ts';
+import type { Engine } from './engine.ts';
+import { choose, type Player, type State } from './planner.ts';
+
+export class Bot {
+  busy = 0; private act: (() => void) | null = null; private target: (() => boolean) | null = null; private cost = 0; private key = '';
+  e: Engine; p: Player; react: number; manager: boolean;
+  log: { t: number; what: string }[] = [];
+  constructor(e: Engine, p: Player, react = 5, manager = false) { this.e = e; this.p = p; this.react = react; this.manager = manager; }
+
+  private state(): State {
+    const g = this.e.g;
+    return { shop: g.shop, money: g.money, level: g.level, tool: g.tool, hired: g.hired, train: g.train, manager: g.manager, old: g.old };
+  }
+  tick(dt: number) {
+    this.shop();
+    if (this.e.kalleOn && 45 - this.e.g.kalle.left >= this.react) this.e.counterAd();
+    this.busy -= dt * this.p.active; // Pausen verteilen sich gleichmäßig
+    for (let i = 0; this.busy <= 0 && i < 20; i++) {
+      this.act?.(); this.act = null;
+      const [time, act] = this.next();
+      this.busy += time; this.act = act;
+      if (!act) { this.busy = 0; break; }
+    }
+  }
+  private shop() {
+    const e = this.e, g = e.g;
+    for (let i = 0; i < 30; i++) {
+      if (!g.finished && g.money >= e.goalCost) { const n = BALANCE.shops[g.shop].goalName; if (e.buyGoal()) this.log.push({ t: g.stats.time, what: n }); this.key = ''; continue; }
+      const key = [g.shop, g.level, g.tool, g.hired, g.train, g.manager, g.finished].join();
+      if (key !== this.key) {
+        this.key = key; this.target = null;
+        const c = g.finished ? null : choose(e.b, this.state(), this.p, this.manager);
+        if (c) {
+          this.cost = c.saveUp ?? c.cost;
+          const who = ['Training Kassierer', 'Training Beleger', 'Training Schneider'].indexOf(c.kind);
+          this.target = () => {
+            const ok = c.kind === 'Preis' ? e.buyLevel() : c.kind === 'Werkzeug' ? e.buyTool() : c.kind === 'Personal' ? e.hire() : c.kind === 'Filialleiter' ? e.buyManager() : e.buyTrain(who);
+            if (ok) this.log.push({ t: g.stats.time, what: c.what });
+            return ok;
+          };
+        }
+      }
+      if (!this.target || g.money < this.cost || !this.target()) return;
+    }
+  }
+  private next(): [number, (() => void) | null] {
+    const e = this.e, g = e.g, tap = 1 / this.p.tps, cut: [number, () => void] = [tap, () => { e.tapSpit(); }];
+    if (g.hired <= KASSE && g.coins.n) return [HAND[0] / 2, () => { e.collect(); }];
+    if (g.hired <= BELEG) {
+      if (g.bread && !(g.hired > KASSE && g.ready.length >= e.readyCap)) return [g.hired > KASSE ? 0.01 : HAND[0] / 2, () => { e.serve(); }];
+      if (g.meat >= 1 && !g.bread) return [HAND[1], () => { if (e.tapBread()) for (const t of (g.queue[0]?.order ?? [])) e.tapTopping(t); }];
+      if (g.meat < 1) return cut;
+      return g.ready.length ? [tap, () => { e.help(KASSE); }] : [0, null];
+    }
+    // Freie Station zuerst, sonst dort helfen, wo es am längsten dauert
+    if (g.hired <= SCHNITT && g.meat < 2) return cut;
+    const rates = [0, 1, 2].map(i => i < g.hired ? 1 / e.staffTime(i) : Infinity);
+    const slow = rates.indexOf(Math.min(...rates));
+    if (slow === SCHNITT) return cut;
+    if (slow === BELEG && g.meat >= 1 && g.ready.length < e.readyCap) return [tap, () => { e.help(BELEG); }];
+    if (g.ready.length && (slow === KASSE || g.ready.length >= e.readyCap)) return [tap, () => { e.help(KASSE); }];
+    return g.meat + 1 <= e.meatCap ? cut : [0, null];
+  }
+}
