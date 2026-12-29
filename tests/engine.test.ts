@@ -38,7 +38,7 @@ test('Mithelfen am Engpass bringt mehr', () => {
 test('Ladenwechsel', () => {
   const e = make({ money: 1e6, level: 22, tool: 4, hired: 3, train: [6, 9, 8], awards: ['erster'] }), own = e.autoIncome;
   expect(e.buyGoal()).toBe(true);
-  expect(e.g).toMatchObject({ shop: 1, money: 0, level: 1, tool: 4, hired: 3, train: [0, 0, 0] });
+  expect(e.g).toMatchObject({ shop: 1, level: 1, tool: 4, hired: 3, train: [3, 5, 4] });
   expect(e.oldIncome).toBeCloseTo(own * 0.1); expect(e.g.awards).toContain('erster');
 });
 test('Kalle: 45 Sekunden 30 % weniger, Werbung beendet sofort', () => {

@@ -48,11 +48,11 @@ export const V1: Balance = {
 };
 
 /** Gültige Werte. */
-const toolCost = [0, 7, 120, 280, 10e3, 65e3, 2.7e6, 7.8e6, 360e6, 720e6];
+const toolCost = [0, 7, 120, 280, 10e3, 20e3, 7e6, 14e6, 1.4e9, 3.3e9];
 const shopCost = [
   { price0: 6, train0: 210, tray0: 690, desk0: 1800, goal: 280e3 },
-  { price0: 820, train0: 13e3, tray0: 58e3, desk0: 14e3, goal: 84e6 },
-  { price0: 65e3, train0: 58e3, tray0: 2.8e6, desk0: 400e3, goal: 5.6e9 },
+  { price0: 630, train0: 22e3, tray0: 1500, desk0: 2300, goal: 60e6 },
+  { price0: 6100, train0: 740e3, tray0: 9e6, desk0: 190e3, goal: 28e9 },
 ];
 export const BALANCE: Balance = {
   ...PLAN,
@@ -63,10 +63,10 @@ export const BALANCE: Balance = {
     { name: 'Resterampe', cost: 0, shop: 0 },
     { name: 'Tiefkühl-Spieß', cost: 55, shop: 0 },
     { name: 'Frisches Hähnchen', cost: 320, shop: 0 },
-    { name: 'Kalb vom Metzger', cost: 39e3, shop: 1 },
-    { name: 'Bio-Weiderind', cost: 870e3, shop: 1 },
-    { name: 'Dry-Aged-Rind', cost: 22e6, shop: 2 },
-    { name: 'Wagyu-Spieß', cost: 910e6, shop: 2 },
+    { name: 'Kalb vom Metzger', cost: 6000, shop: 1 },
+    { name: 'Bio-Weiderind', cost: 15e6, shop: 1 },
+    { name: 'Dry-Aged-Rind', cost: 940e6, shop: 2 },
+    { name: 'Wagyu-Spieß', cost: 3.3e9, shop: 2 },
   ],
   trayMax: 6, deskMax: 3,
 };
@@ -80,6 +80,11 @@ export const BEEF_PRICE = 1.2, TRAY_COST = 2.5, TRAY_SLOTS = 2, DESK_COST = 6;
 export const TRAY_BATCH = 0.5;
 /** Dönerrausch: Leiste füllt sich mit der Zeit, durch Handgriffe und fehlerfreie Döner. Danach zählt jeder Verkauf dreifach. */
 export const RAGE = { factor: 3, seconds: 15, fillTime: 180, perTap: 1 / 600, perPerfect: 0.04, start: 0.4 };
+/** Umzug: Das Personal behält diesen Anteil seiner Trainingsstufen (aufgerundet). */
+export const KEEP_TRAIN = 0.5;
+export const keepTrain = (b: Balance, train: number[]) => train.map(x => (b.trayMax ? Math.ceil(x * KEEP_TRAIN) : 0));
+/** Große Eröffnung: direkt nach dem Umzug zählen alle Verkäufe mehr, dazu Startgeld (cash = Sekunden der bisherigen eigenen Einnahmen). */
+export const OPENING = { factor: 2, seconds: 180, cash: 20 };
 /** Goldener Döner: Pause zwischen zwei Döner, Sichtbarkeit, Belohnungen (Anteil, Sekunden Einnahmen oder Dauer). */
 export const GOLD = { first: 70, min: 100, max: 200, stay: 12, money: { p: 0.45, s: 45 }, rage: { p: 0.25 }, happy: { p: 0.2, s: 30, factor: 2 }, jackpot: { p: 0.1, s: 180 } };
 /**

@@ -24,7 +24,7 @@ export type Game = {
   meat: number; bread: number[] | null; queue: Customer[]; ready: Ready[]; coins: { value: number; n: number };
   work: number[]; ema: number; nextId: number; kalle: { next: number; left: number; act: number }; hints: string[];
   /** Boni: Rausch-Leiste, Restzeiten, Goldener Döner, Auftrag */
-  rage: number; rageLeft: number; happyLeft: number; gold: { next: number; left: number; n: number }; job: Job;
+  rage: number; rageLeft: number; happyLeft: number; openLeft: number; gold: { next: number; left: number; n: number }; job: Job;
   /** Chef-Bestellung: Zutaten der Reihe nach, at = nächste, streak = Serie */
   chef: Chef;
 };
@@ -48,7 +48,7 @@ export const newGame = (now = Date.now()): Game => ({
   stats: { time: 0, sold: 0, taps: 0, bestTip: 0, earned: 0, offline: 0, perfect: 0, ads: 0, rages: 0, golds: 0, chefs: 0, jobs: 0, shopTime: [0] },
   sound: true, last: now, meat: 0, bread: null, queue: [], ready: [], coins: { value: 0, n: 0 }, work: [0, 0, 0], ema: 0, nextId: 0,
   kalle: { next: B.KALLE.every, left: 0, act: 0 }, hints: [],
-  rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
+  rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, openLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
   chef: { id: 0, look: 0, seq: [], at: 0, left: 0, next: B.CHEF.first, streak: 0, best: 0 },
 });
 
@@ -71,7 +71,7 @@ export class Engine {
   rawTime(i: number, extra = 0) { return B.rawTime(this.b, i, this.g.train[i] + extra, this.g.tool); }
   lanes(i: number) { return B.lanes(i, this.g.desk, this.g.tray); }
   /** Faktor auf Verkäufe durch Rausch und Happy Hour. */
-  get boost() { return (this.g.rageLeft > 0 ? B.RAGE.factor : 1) * (this.g.happyLeft > 0 ? B.GOLD.happy.factor : 1); }
+  get boost() { return (this.g.rageLeft > 0 ? B.RAGE.factor : 1) * (this.g.happyLeft > 0 ? B.GOLD.happy.factor : 1) * (this.g.openLeft > 0 ? B.OPENING.factor : 1); }
   /** Eigene Einnahmen/s ohne Mithelfen, nur wenn alle drei Leute da sind. */
   get autoIncome() { return this.all ? B.autoRate(this.b, this.g.train, this.g.tool, this.g.desk, this.g.tray) * B.staffSale(this.price, this.g.train[BELEG]) : 0; }
   get ownIncome() { return Math.max(this.autoIncome, this.g.ema); }
@@ -122,6 +122,7 @@ export class Engine {
       if (!c.seq.length) { if ((c.next -= dt) <= 0) this.newChef(); }
       else if (c.left > 0 && (c.left -= dt) <= 0) { c.left = 0; if (c.streak) this.events.push({ t: 'chef-late' }); c.streak = 0; }
     }
+    if (g.openLeft > 0) g.openLeft = Math.max(0, g.openLeft - dt);
     if (g.happyLeft > 0) g.happyLeft = Math.max(0, g.happyLeft - dt);
     if (g.gold.left > 0) { if ((g.gold.left -= dt) <= 0) { this.nextGold(); this.events.push({ t: 'gold-gone' }); } }
     else if ((g.gold.next -= dt) <= 0) { g.gold.left = B.GOLD.stay; g.gold.n++; this.events.push({ t: 'gold' }); }
@@ -249,7 +250,7 @@ export class Engine {
     if (g.shop === this.b.shops.length - 1) { g.finished = true; g.kalle.left = 0; }
     else {
       Object.assign(g, {
-        shop: g.shop + 1, money: 0, level: 1, train: [0, 0, 0], tray: 0, desk: 0, old: [...g.old, own * B.OLD_SHOP],
+        shop: g.shop + 1, money: own * B.OPENING.cash, level: 1, train: B.keepTrain(this.b, g.train), openLeft: B.OPENING.seconds, tray: 0, desk: 0, old: [...g.old, own * B.OLD_SHOP],
         meat: 0, bread: null, queue: [], ready: [], coins: { value: 0, n: 0 }, work: [0, 0, 0], ema: 0, kalle: { next: B.KALLE.every, left: 0, act: 0 },
       });
       Object.assign(g.chef, { seq: [], next: B.CHEF.first });

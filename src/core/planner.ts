@@ -118,7 +118,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
   const dt = 0.25;
   let kalleAt = Infinity, kalleLeft = 0, target: Opt | null = null, saving = false, cached = 0;
 
-  const pick = () => { cached = income(b, s, p); target = choose(b, s, p, o.manager); saving = !target; };
+  let own = 0, open = 0;
+  const pick = () => { cached = income(b, s, p); own = ownIncome(b, s, p) * (1 + bonus(b, p, s).r); target = choose(b, s, p, o.manager); saving = !target; };
   pick();
   startRates.push(income(b, s, p));
   while (t < 40 * 3600) {
@@ -130,6 +131,7 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
       if (kalleLeft <= 0) kalleAt = t + B.KALLE.every;
     }
     t += dt; s.money += inc * dt;
+    if (open > 0) { open -= dt; s.money += own * (B.OPENING.factor - 1) * dt; }
     if (t >= nextGap) { // Pause zwischen zwei Sitzungen
       nextGap += p.sessions!.play;
       const gap = p.sessions!.gaps[gapNo++ % p.sessions!.gaps.length]; days += (gap + p.sessions!.play) / 86400;
@@ -146,8 +148,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
         buys.push({ t, what: b.shops[s.shop].goalName, cost: b.shops[s.shop].goal, shop: s.shop, kind: 'Ziel', gain: 0 });
         shopEnd.push(t);
         if (s.shop === b.shops.length - 1) return { shopEnd, total: t, buys, offline, end: s, days, startRates };
-        s = { ...s, shop: s.shop + 1, money: 0, level: 1, train: [0, 0, 0], tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
-        startRates.push(income(b, s, p));
+        s = { ...s, shop: s.shop + 1, money: b.trayMax ? B.OPENING.cash * ownIncome(b, s, p) : 0, level: 1, train: B.keepTrain(b, s.train), tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
+        startRates.push(income(b, s, p)); if (b.trayMax) open = B.OPENING.seconds;
         if (s.shop === B.KALLE.fromShop) kalleAt = t + B.KALLE.every;
         pick(); break;
       }

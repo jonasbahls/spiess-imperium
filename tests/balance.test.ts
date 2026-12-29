@@ -17,9 +17,10 @@ test('Formeln aus dem Plan', () => {
 test('Spielzeiten, auch mit Kalle', () => {
   for (const p of PLAYERS) for (const o of [{}, { kalle: true, react: 5 }, { kalle: true }]) {
     const t = h(simulate(b, p, o).total);
-    expect(t, p.name).toBeGreaterThan(2.75); expect(t, p.name).toBeLessThan(4.5);
+    expect(t, p.name).toBeGreaterThan(2.6); expect(t, p.name).toBeLessThan(4.5);
   }
-  expect(h(N.total)).toBeGreaterThan(3); expect(h(N.total)).toBeLessThan(4);
+  // Seit 1.3 starten neue Läden schneller, dafür ist das Spiel etwas kürzer als 3 Stunden.
+  expect(h(N.total)).toBeGreaterThan(2.7); expect(h(N.total)).toBeLessThan(4);
 });
 test('Tempo der Käufe', () => {
   // Seit Version 1.2: Halten und Wischen macht den Anfang schneller, Personal kommt absichtlich früher.

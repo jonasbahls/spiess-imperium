@@ -181,7 +181,7 @@ function ShopTab({ e, ok, open, sound, secret }: { e: Engine; ok: boolean; open:
     <div class="stats">{([['Spielzeit', duration(s.time)], ['Verkaufte Döner', num(s.sold, false)], ['Tipps', num(s.taps, false)], ['Bestes Trinkgeld', euro(s.bestTip)], ['Beste Serie', num(g.chef.best, false)], ['Insgesamt verdient', euro(s.earned)]]).map(([a, b]) => <p key={a}>{a}<b>{b}</b></p>)}</div>
     {!ok && <p class="info warn">Speichern klappt gerade nicht. Sichere deinen Stand mit dem Speicher-Code.</p>}
     <div class="row"><button onClick={sound} aria-pressed={g.sound}>Ton: {g.sound ? 'an' : 'aus'}</button><button onClick={() => open('code')}>Speicher-Code</button><button class="danger" onClick={() => open('reset1')}>Zurücksetzen</button></div>
-    <p class="info" onClick={secret}>Spieß Imperium, Version 1.2</p>
+    <p class="info" onClick={secret}>Spieß Imperium, Version 1.3</p>
   </>;
 }
 function Dialogs({ dlg, set, rt, move, refresh }: { dlg: Dialog; set: (d: Dialog | null) => void; rt: Runtime; move: () => void; refresh: () => void }) {
@@ -195,7 +195,8 @@ function Dialogs({ dlg, set, rt, move, refresh }: { dlg: Dialog; set: (d: Dialog
     return box(last ? 'Kalles Laden kaufen?' : `${name} kaufen?`, last ? 'kalle' : (`shop${g.shop + 1}` as IconName), <>
       {last ? <p>„Na gut“, brummt Kebab-Kalle, „aber der Schnurrbart bleibt meiner.“ Danach bist du Dönerkönig und kannst endlos weiterspielen.</p> : <div class="split">
         <div><h3>Das bleibt</h3><ul><li>alle Werkzeuge</li><li>deine Fleischsorte</li><li>dein Personal</li><li>Filialleiter</li><li>Erfolge</li><li>{e.b.shops[g.shop].name} läuft weiter: {euro(e.ownIncome * B.OLD_SHOP)}/s</li></ul></div>
-        <div><h3>Das startet neu</h3><ul><li>dein Geld (0 €)</li><li>Preis-Stufe (1)</li><li>Trainings (0)</li><li>Fleischschale und Theke</li></ul><p>Dafür: Basispreis {euro(e.b.shops[g.shop + 1].base)} statt {euro(e.b.shops[g.shop].base)}.</p></div></div>}
+        <div><h3>Das startet neu</h3><ul><li>dein Geld: {euro(e.ownIncome * B.OPENING.cash)} Startgeld</li><li>Preis-Stufe (1)</li><li>Hälfte der Trainings</li><li>Fleischschale und Theke</li></ul></div></div>}
+      {!last && <p>Basispreis {euro(e.b.shops[g.shop + 1].base)} statt {euro(e.b.shops[g.shop].base)}. Zur Eröffnung 3 Minuten alles × {B.OPENING.factor}!</p>}
       <button class="main" disabled={!can} onClick={move}>{can ? `Kaufen für ${cost(e.goalCost)}` : `Dir fehlen noch ${cost(e.goalCost - g.money)}`}</button><button onClick={close}>Noch nicht</button></>);
   }
   if (dlg.k === 'end') return box('Du bist Dönerkönig!', 'crown', <><p>Kalles Laden gehört dir. Die ganze Stadt riecht nach deinem Spieß.</p>

@@ -1,5 +1,5 @@
 /* Die Bude: zeichnet den Spielstand und nimmt Tipps entgegen. Entwurfsfläche 390 × 400, unten verankert. */
-import { BELEG, CHEF, chefFactor, GOLD, HOLD_RATE, KASSE, RAGE, SCHNITT, SWIPE_RATE, TIP_MAX } from '../core/balance.ts';
+import { BELEG, CHEF, chefFactor, GOLD, OPENING, HOLD_RATE, KASSE, RAGE, SCHNITT, SWIPE_RATE, TIP_MAX } from '../core/balance.ts';
 import { PATIENCE, tipShare, TOPPINGS, type Customer, type Engine } from '../core/engine.ts';
 import { sfx } from '../services/sound.ts';
 import * as A from './art.ts';
@@ -161,7 +161,7 @@ export class Scene {
     for (let i = 0; i < 9; i++) { c.rotate(Math.PI / 4.5); c.beginPath(); c.moveTo(0, 0); c.lineTo(-60, -640); c.lineTo(60, -640); c.fill(); } c.restore();
   }
   private boosts() {
-    const c = this.c, g = this.engine().g, s = g.rageLeft > 0 ? `DÖNERRAUSCH ×${RAGE.factor}` : g.happyLeft > 0 ? `HAPPY HOUR ×${GOLD.happy.factor} · ${Math.ceil(g.happyLeft)} s` : ''; if (!s) return;
+    const c = this.c, g = this.engine().g, s = g.rageLeft > 0 ? `DÖNERRAUSCH ×${RAGE.factor}` : g.happyLeft > 0 ? `HAPPY HOUR ×${GOLD.happy.factor} · ${Math.ceil(g.happyLeft)} s` : g.openLeft > 0 ? `ERÖFFNUNG ×${OPENING.factor} · ${Math.floor(Math.ceil(g.openLeft) / 60)}:${String(Math.ceil(g.openLeft) % 60).padStart(2, '0')}` : ''; if (!s) return;
     const k = 1 + Math.sin(this.t * 10) * 0.05; c.save(); c.translate(232, 62); c.scale(k, k); text(c, s, 0, 0, 21, g.rageLeft > 0 ? '#ffcf3a' : '#7cff9e', 6); c.restore();
     if (g.rageLeft > 0) { c.globalAlpha = 0.35 + Math.sin(this.t * 10) * 0.15; c.lineWidth = 12; c.strokeStyle = '#ff7a1a'; c.strokeRect(-this.ox, -this.oy, W + 2 * this.ox, H + this.oy); c.globalAlpha = 1; }
   }

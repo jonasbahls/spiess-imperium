@@ -49,7 +49,7 @@ ${table(PLAN)}
 ## Version 1.0
 ${table(V1)}
 
-## Jetzt: Version 1.2 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
+## Jetzt: Version 1.3 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
@@ -72,6 +72,9 @@ ${diff.join('\n')}
 | Ausbau | Kosten je Stufe |
 |---|---|
 ${extra.join('\n')}
+
+## Umzug
+Das Personal behält die Hälfte seiner Trainingsstufen (aufgerundet). Dazu gibt es Startgeld (${B.OPENING.cash} Sekunden der bisherigen eigenen Einnahmen) und eine Große Eröffnung: ${B.OPENING.seconds / 60} Minuten zählen alle Verkäufe ${B.OPENING.factor}-fach.
 
 ## Boni
 - **Dönerrausch:** ${B.RAGE.seconds} Sekunden zählt jeder Verkauf ${B.RAGE.factor}-fach. Die Leiste füllt sich in ${B.RAGE.fillTime} Sekunden von selbst, beim Spielen schneller.
