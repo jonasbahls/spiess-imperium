@@ -48,25 +48,25 @@ export const V1: Balance = {
 };
 
 /** Gültige Werte. */
-const toolCost = [0, 7, 61, 680, 7700, 45e3, 180e3, 870e3, 27e6, 200e6];
+const toolCost = [0, 7, 120, 280, 10e3, 65e3, 2.7e6, 7.8e6, 360e6, 720e6];
 const shopCost = [
-  { price0: 6, train0: 45, tray0: 320, desk0: 4600, goal: 82e3 },
-  { price0: 520, train0: 830, tray0: 1700, desk0: 49e3, goal: 42e6 },
-  { price0: 11e3, train0: 24e3, tray0: 300e3, desk0: 2.3e6, goal: 2.2e9 },
+  { price0: 6, train0: 210, tray0: 690, desk0: 1800, goal: 280e3 },
+  { price0: 820, train0: 13e3, tray0: 58e3, desk0: 14e3, goal: 84e6 },
+  { price0: 65e3, train0: 58e3, tray0: 2.8e6, desk0: 400e3, goal: 5.6e9 },
 ];
 export const BALANCE: Balance = {
   ...PLAN,
   tools: PLAN.tools.map((t, i) => ({ ...t, cost: toolCost[i] })),
   shops: PLAN.shops.map((s, i) => ({ ...s, ...shopCost[i] })),
-  hire: [140, 740, 2500],
+  hire: [99, 270, 540],
   beef: [
     { name: 'Resterampe', cost: 0, shop: 0 },
-    { name: 'Tiefkühl-Spieß', cost: 75, shop: 0 },
-    { name: 'Frisches Hähnchen', cost: 1200, shop: 0 },
-    { name: 'Kalb vom Metzger', cost: 54e3, shop: 1 },
-    { name: 'Bio-Weiderind', cost: 420e3, shop: 1 },
+    { name: 'Tiefkühl-Spieß', cost: 55, shop: 0 },
+    { name: 'Frisches Hähnchen', cost: 320, shop: 0 },
+    { name: 'Kalb vom Metzger', cost: 39e3, shop: 1 },
+    { name: 'Bio-Weiderind', cost: 870e3, shop: 1 },
     { name: 'Dry-Aged-Rind', cost: 22e6, shop: 2 },
-    { name: 'Wagyu-Spieß', cost: 160e6, shop: 2 },
+    { name: 'Wagyu-Spieß', cost: 910e6, shop: 2 },
   ],
   trayMax: 6, deskMax: 3,
 };
@@ -76,8 +76,22 @@ export const KASSE = 0, BELEG = 1, SCHNITT = 2;
 export const TRAIN_SPEED = 1.17, TRAIN_COST = 1.5, PRICE_COST = 1.22, TOOL_PRICE = 1.15;
 /** Jede Fleischsorte hebt den Preis um 20 %. Schale und Theke gehören zum Laden und starten in jedem neu. */
 export const BEEF_PRICE = 1.2, TRAY_COST = 2.5, TRAY_SLOTS = 2, DESK_COST = 6;
-/** Jede Schalen-Stufe: so viele Stunden arbeitet das Team ohne dich länger. */
-export const TRAY_HOURS = 1 / 6;
+/** Jede Schalen-Stufe: so viele Portionen schneidet der Schneider pro Durchgang mehr. */
+export const TRAY_BATCH = 0.5;
+/** Dönerrausch: Leiste füllt sich mit der Zeit, durch Handgriffe und fehlerfreie Döner. Danach zählt jeder Verkauf dreifach. */
+export const RAGE = { factor: 3, seconds: 15, fillTime: 180, perTap: 1 / 600, perPerfect: 0.04, start: 0.4 };
+/** Goldener Döner: Pause zwischen zwei Döner, Sichtbarkeit, Belohnungen (Anteil, Sekunden Einnahmen oder Dauer). */
+export const GOLD = { first: 70, min: 100, max: 200, stay: 12, money: { p: 0.45, s: 45 }, rage: { p: 0.25 }, happy: { p: 0.2, s: 30, factor: 2 }, jackpot: { p: 0.1, s: 180 } };
+/**
+ * Chef-Bestellungen ab dem Beleger: Zutaten in der richtigen Reihenfolge tippen.
+ * pay = Sekunden Einnahmen; je Bestellung in Folge + step, höchstens max-fach. Nach time Sekunden endet nur die Serie.
+ */
+export const CHEF = { pay: 1.5, step: 0.1, max: 3, first: 2, gap: 4, time: 12, length: 4, rage: 0.02 };
+export const chefFactor = (streak: number) => Math.min(CHEF.max, 1 + CHEF.step * streak);
+/** Aufträge: Belohnung in Sekunden Einnahmen. */
+export const JOB = { reward: 25, rage: 0.1 };
+/** Tempo beim Halten (Schnitte pro Sekunde); Wischen ist schneller. */
+export const HOLD_RATE = 4, SWIPE_RATE = 7;
 export const TIP_MAX = 0.25, STAFF_TIP = 0.8;
 export const ERR0 = 0.25, ERR_STEP = 0.9, ERR_MIN = 0.02;
 export const OLD_SHOP = 0.1;
@@ -94,14 +108,19 @@ export const trainCost = (b: Balance, shop: number, step: number) => b.shops[sho
 export const trayCost = (b: Balance, shop: number, n: number) => (n < b.trayMax ? b.shops[shop].tray0 * TRAY_COST ** n : Infinity);
 export const deskCost = (b: Balance, shop: number, n: number) => (n < b.deskMax ? b.shops[shop].desk0 * DESK_COST ** n : Infinity);
 export const beefCost = (b: Balance, shop: number, n: number) => { const x = b.beef[n + 1]; return x && x.shop <= shop ? x.cost : Infinity; };
-/** Sekunden pro Döner einer eingestellten Person. Auf einer größeren Theke machen Beleger und Kassierer desk + 1 Döner gleichzeitig. */
-export const staffTime = (b: Balance, who: number, step: number, tool: number, desk = 0) =>
-  (who === KASSE ? 6 : who === BELEG ? 9 : 12 * b.tools[tool].taps / 5) / TRAIN_SPEED ** step / (who === SCHNITT ? 1 : 1 + desk);
+/** Sekunden pro Döner einer eingestellten Person im Schnitt, mit allen gleichzeitigen Döner. */
+export const staffTime = (b: Balance, who: number, step: number, tool: number, desk = 0, tray = 0) =>
+  rawTime(b, who, step, tool) / lanes(who, desk, tray);
+/** Döner (Schneider: Portionen) pro Durchgang. */
+export const lanes = (who: number, desk: number, tray: number) => (who === SCHNITT ? 1 + TRAY_BATCH * tray : 1 + desk);
+/** Dauer eines Durchgangs in Sekunden. */
+export const rawTime = (b: Balance, who: number, step: number, tool: number) =>
+  (who === KASSE ? 6 : who === BELEG ? 9 : 12 * b.tools[tool].taps / 5) / TRAIN_SPEED ** step;
 export const errorRate = (step: number) => Math.max(ERR_MIN, ERR0 * ERR_STEP ** step);
 export const offlineShare = (b: Balance, m: number) => b.offline.share + b.offline.shareStep * m;
-export const offlineHours = (b: Balance, m: number, tray = 0) => b.offline.hours + b.offline.hoursStep * m + TRAY_HOURS * tray;
+export const offlineHours = (b: Balance, m: number) => b.offline.hours + b.offline.hoursStep * m;
 /** Mittlere Einnahmen pro Döner, wenn der Beleger arbeitet. */
 export const staffSale = (price: number, belegStep: number) => price * (1 + TIP_MAX * STAFF_TIP * (1 - errorRate(belegStep)));
 /** Döner pro Sekunde, wenn alle drei Leute allein arbeiten. */
-export const autoRate = (b: Balance, train: number[], tool: number, desk = 0) =>
-  1 / Math.max(...[0, 1, 2].map(i => staffTime(b, i, train[i], tool, desk)));
+export const autoRate = (b: Balance, train: number[], tool: number, desk = 0, tray = 0) =>
+  1 / Math.max(...[0, 1, 2].map(i => staffTime(b, i, train[i], tool, desk, tray)));

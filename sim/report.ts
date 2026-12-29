@@ -15,7 +15,7 @@ const table = (b: Balance) => ['| Spielertyp | Laden 1 | Laden 2 | Laden 3 | Ges
   ...PLAYERS.map(p => { const r = simulate(b, p); return `| ${p.name} | ${parts(r.shopEnd).map(x => min(x) + ' min').join(' | ')} | **${h(r.total)}** | ${h(simulate(b, p, { kalle: true, react: 5 }).total)} | ${h(simulate(b, p, { kalle: true }).total)} |`; })].join('\n');
 const gap = (r: Result) => Math.max(...r.buys.map((x, i) => x.t - (r.buys[i - 1]?.t ?? 0))) / 60;
 const facts = (b: Balance) => { const r = simulate(b, N); return [`${r.buys[0].t.toFixed(0)} s`, r.buys.filter(x => x.t <= 300).length, at(r, 'Kassierer') + ' min', at(r, 'Beleger') + ' min', at(r, 'Schneider') + ' min', gap(r).toFixed(1).replace('.', ',') + ' min', `${r.end.tool + 1} von 10`]; };
-const names = ['Erster Kauf (Normal)', 'Käufe in den ersten 5 Minuten', 'Kassierer', 'Beleger', 'Schneider', 'Längste Zeit ohne Kauf', 'Werkzeuge vor dem Ende'], goal = ['etwa 30 s', 'etwa 9', '9 ± 5 min', '19 ± 5 min', '27 ± 5 min', 'etwa 5 min', '10 von 10'];
+const names = ['Erster Kauf (Normal)', 'Käufe in den ersten 5 Minuten', 'Kassierer', 'Beleger', 'Schneider', 'Längste Zeit ohne Kauf', 'Werkzeuge vor dem Ende'], goal = ['10 bis 30 s', '8 bis 13', '3 ± 1,5 min', '6,5 ± 2 min', '12 ± 3 min', 'etwa 5 min', '10 von 10'];
 const A = facts(PLAN), V = facts(V1), Z = facts(BALANCE);
 const diff: string[] = [];
 const d = (n: string, a: number, v: number, b: number) => (a !== b || v !== b) && diff.push(`| ${n} | ${de(a)} € | ${de(v)} € | ${de(b)} € |`);
@@ -41,7 +41,7 @@ const bot = PLAYERS.map(p => {
 });
 writeFileSync(new URL('../docs/BALANCING.md', import.meta.url), `# Balancing
 
-Erzeugt mit \`npm run sim\`. Simulation und Spiel benutzen dieselben Formeln und Werte aus \`src/core/balance.ts\`.
+Erzeugt mit \`npm run sim\`. Alle Tabellen rechnen mit den heutigen Spielertypen: Halten schafft 4 Schnitte pro Sekunde. Simulation und Spiel benutzen dieselben Formeln und Werte aus \`src/core/balance.ts\`.
 
 ## Vorher: Werte aus dem Plan
 ${table(PLAN)}
@@ -49,7 +49,7 @@ ${table(PLAN)}
 ## Version 1.0
 ${table(V1)}
 
-## Jetzt: mit Fleischschale, Theke und Fleischsorten
+## Jetzt: Version 1.2 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
@@ -66,12 +66,18 @@ ${diff.join('\n')}
 
 ## Neue Verbesserungen
 - **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. ${BALANCE.beef.slice(1).map(x => `${x.name} ${de(x.cost)} € (ab Laden ${x.shop + 1})`).join(', ')}.
-- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr und 10 Minuten mehr Offline-Zeit. Startet in jedem Laden neu.
-- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer einen Döner mehr gleichzeitig. Startet in jedem Laden neu.
+- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr, und der Schneider schneidet pro Durchgang eine halbe Portion mehr. Startet in jedem Laden neu.
+- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer pro Durchgang einen Döner mehr, wirklich gleichzeitig. Startet in jedem Laden neu.
 
 | Ausbau | Kosten je Stufe |
 |---|---|
 ${extra.join('\n')}
+
+## Boni
+- **Dönerrausch:** ${B.RAGE.seconds} Sekunden zählt jeder Verkauf ${B.RAGE.factor}-fach. Die Leiste füllt sich in ${B.RAGE.fillTime} Sekunden von selbst, beim Spielen schneller.
+- **Goldener Döner:** alle ${B.GOLD.min} bis ${B.GOLD.max} Sekunden. ${B.GOLD.money.p * 100} % Geld (${B.GOLD.money.s} s Einnahmen), ${B.GOLD.rage.p * 100} % Gratis-Rausch, ${B.GOLD.happy.p * 100} % Happy Hour (${B.GOLD.happy.s} s doppelt), ${B.GOLD.jackpot.p * 100} % Jackpot (${B.GOLD.jackpot.s} s Einnahmen).
+- **Aufträge:** Belohnung ${B.JOB.reward} Sekunden Einnahmen.
+- **Chef-Bestellungen:** ab dem Beleger, je ${de(B.CHEF.pay)} Sekunden Einnahmen, mit Serie bis zum ${B.CHEF.max}-Fachen.
 
 ## Offline
 Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: ${h(base)}.
@@ -106,7 +112,7 @@ ${bot.join('\n')}
 ## Annahmen der Simulation
 - Freie Stationen macht der Spieler ganz. An einer besetzten Station zählt jeder Handgriff 0,33-fach.
 - „Das Lohnendste“ ist die kleinste Summe aus Wartezeit und Amortisation. Die Stufen bis zur nächsten Preis-Verdopplung zählen dabei auch als Paket, weil das Spiel sie anzeigt.
-- Die Fleischschale bringt online keine zählbaren Einnahmen. Die Typen „Normal“ und „Gemütlich“ kaufen sie nebenbei, sobald sie höchstens 20 Sekunden Einnahmen kostet.
+- Rausch, Goldener Döner, Aufträge und Chef-Bestellungen zählen in der Simulation als mittlerer Zuschlag. Die Gegenprobe mit dem Bot spielt sie einzeln.
 - Personal wird eingestellt, sobald Person und Einarbeitung höchstens 150 Sekunden Einnahmen kosten. Direkt nach dem Einstellen von Beleger und Schneider sinken die Einnahmen, bis sie eingearbeitet sind.
 - Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis ${gap(simulate(BALANCE, PLAYERS[0])).toFixed(0)} Minuten).
 - „Planlos“ kauft immer das Billigste, spart aber auf das Ladenziel, sobald es in 5 Minuten erreichbar ist.

@@ -18,6 +18,9 @@ export const AWARDS: Award[] = [
   { id: 'gourmet', name: 'Gourmet-Tempel', text: 'Verkaufe Gourmet-Döner', icon: 'star', ok: e => e.g.level >= 40 },
   { id: 'eckladen', name: 'Vier feste Wände', text: 'Kaufe den Eckladen', icon: 'shop', ok: e => e.g.shop >= 1 },
   { id: 'innenstadt', name: 'Beste Lage', text: 'Kaufe den Innenstadt-Laden', icon: 'shop', ok: e => e.g.shop >= 2 },
+  { id: 'rausch', name: 'Im Dönerrausch', text: 'Zünde 10-mal den Dönerrausch', icon: 'star', ok: e => e.g.stats.rages >= 10 },
+  { id: 'gold', name: 'Goldfinger', text: 'Fange 10 Goldene Döner', icon: 'tier5', ok: e => e.g.stats.golds >= 10 },
+  { id: 'serie', name: 'Chefsache', text: 'Schaffe eine Serie von 20 Chef-Bestellungen', icon: 'crown', ok: e => e.g.chef.best >= 20 },
   { id: 'konter', name: 'Kalle, zieh Leine!', text: 'Kontere fünf Aktionen von Kebab-Kalle', icon: 'kalle', ok: e => e.g.stats.ads >= 5 },
   { id: 'koenig', name: 'Dönerkönig', text: 'Kaufe Kalles Laden', icon: 'crown', ok: e => e.g.finished },
 ];

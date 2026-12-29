@@ -1,40 +1,40 @@
 # Balancing
 
-Erzeugt mit `npm run sim`. Simulation und Spiel benutzen dieselben Formeln und Werte aus `src/core/balance.ts`.
+Erzeugt mit `npm run sim`. Alle Tabellen rechnen mit den heutigen Spielertypen: Halten schafft 4 Schnitte pro Sekunde. Simulation und Spiel benutzen dieselben Formeln und Werte aus `src/core/balance.ts`.
 
 ## Vorher: Werte aus dem Plan
 | Spielertyp | Laden 1 | Laden 2 | Laden 3 | Gesamt | mit Kalle, gekontert | mit Kalle, nie gekontert |
 |---|---|---|---|---|---|---|
-| Ideal | 27 min | 51 min | 62 min | **2:21 h** | 2:24 h | 2:25 h |
-| Normal | 32 min | 49 min | 61 min | **2:21 h** | 2:24 h | 2:25 h |
-| Gemütlich | 41 min | 51 min | 61 min | **2:33 h** | 2:36 h | 2:37 h |
-| Planlos | 37 min | 73 min | 108 min | **3:39 h** | 3:43 h | 3:45 h |
+| Ideal | 26 min | 50 min | 62 min | **2:18 h** | 2:20 h | 2:22 h |
+| Normal | 31 min | 48 min | 60 min | **2:19 h** | 2:22 h | 2:23 h |
+| Gemütlich | 37 min | 50 min | 60 min | **2:28 h** | 2:30 h | 2:31 h |
+| Planlos | 36 min | 72 min | 107 min | **3:36 h** | 3:40 h | 3:42 h |
 
 ## Version 1.0
 | Spielertyp | Laden 1 | Laden 2 | Laden 3 | Gesamt | mit Kalle, gekontert | mit Kalle, nie gekontert |
 |---|---|---|---|---|---|---|
-| Ideal | 30 min | 71 min | 76 min | **2:57 h** | 3:01 h | 3:02 h |
-| Normal | 36 min | 74 min | 73 min | **3:03 h** | 3:06 h | 3:08 h |
-| Gemütlich | 44 min | 77 min | 74 min | **3:15 h** | 3:19 h | 3:20 h |
-| Planlos | 41 min | 109 min | 107 min | **4:17 h** | 4:22 h | 4:24 h |
+| Ideal | 29 min | 68 min | 75 min | **2:52 h** | 2:56 h | 2:57 h |
+| Normal | 35 min | 72 min | 73 min | **3:00 h** | 3:04 h | 3:05 h |
+| Gemütlich | 41 min | 75 min | 73 min | **3:09 h** | 3:13 h | 3:14 h |
+| Planlos | 39 min | 110 min | 106 min | **4:15 h** | 4:21 h | 4:23 h |
 
-## Jetzt: mit Fleischschale, Theke und Fleischsorten
+## Jetzt: Version 1.2 mit Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 | Spielertyp | Laden 1 | Laden 2 | Laden 3 | Gesamt | mit Kalle, gekontert | mit Kalle, nie gekontert |
 |---|---|---|---|---|---|---|
-| Ideal | 34 min | 87 min | 68 min | **3:09 h** | 3:12 h | 3:14 h |
-| Normal | 41 min | 81 min | 62 min | **3:04 h** | 3:08 h | 3:09 h |
-| Gemütlich | 51 min | 81 min | 60 min | **3:12 h** | 3:15 h | 3:17 h |
-| Planlos | 53 min | 120 min | 77 min | **4:10 h** | 4:15 h | 4:16 h |
+| Ideal | 21 min | 72 min | 80 min | **2:53 h** | 2:57 h | 2:59 h |
+| Normal | 26 min | 84 min | 76 min | **3:06 h** | 3:10 h | 3:11 h |
+| Gemütlich | 30 min | 90 min | 82 min | **3:22 h** | 3:26 h | 3:28 h |
+| Planlos | 31 min | 114 min | 111 min | **4:15 h** | 4:21 h | 4:23 h |
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
 | Vorgabe | Soll | Plan | Version 1.0 | jetzt |
 |---|---|---|---|---|
-| Erster Kauf (Normal) | etwa 30 s | 28 s | 28 s | 28 s |
-| Käufe in den ersten 5 Minuten | etwa 9 | 9 | 9 | 9 |
-| Kassierer | 9 ± 5 min | 7,2 min | 8,5 min | 7,2 min |
-| Beleger | 19 ± 5 min | 16,5 min | 17,6 min | 16,7 min |
-| Schneider | 27 ± 5 min | 28,8 min | 30,1 min | 27,8 min |
-| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 4,7 min |
+| Erster Kauf (Normal) | 10 bis 30 s | 27 s | 27 s | 15 s |
+| Käufe in den ersten 5 Minuten | 8 bis 13 | 9 | 9 | 11 |
+| Kassierer | 3 ± 1,5 min | 6,9 min | 8,2 min | 2,9 min |
+| Beleger | 6,5 ± 2 min | 15,8 min | 16,8 min | 6,4 min |
+| Schneider | 12 ± 3 min | 27,9 min | 29,7 min | 12,1 min |
+| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 4,1 min |
 | Werkzeuge vor dem Ende | 10 von 10 | 10 von 10 | 10 von 10 | 10 von 10 |
 
 ## Geänderte Werte
@@ -42,99 +42,105 @@ Kosten und Ziele. Die neuen Verbesserungen bringen viel Geld, deshalb sind vor a
 
 | Wert | Plan | Version 1.0 | jetzt |
 |---|---|---|---|
-| Stumpfes Küchenmesser | 50 € | 54 € | 61 € |
-| Brotmesser | 480 € | 600 € | 680 € |
-| Scharfes Dönermesser | 1.800 € | 3.700 € | 7.700 € |
-| Damaszener-Säbel | 54.000 € | 110.000 € | 45.000 € |
-| Elektromesser | 135.000 € | 200.000 € | 180.000 € |
-| Turbo-Kettensäge | 1.100.000 € | 1.100.000 € | 870.000 € |
-| Laserschneider | 19.000.000 € | 29.000.000 € | 27.000.000 € |
-| Plasma-Schwert | 95.000.000 € | 100.000.000 € | 200.000.000 € |
-| Kassierer einstellen | 140 € | 220 € | 140 € |
-| Beleger einstellen | 420 € | 520 € | 740 € |
-| Schneider einstellen | 1.800 € | 2.000 € | 2.500 € |
-| Laden 1: Startkosten Training | 36 € | 40 € | 45 € |
-| Laden 1: Ziel | 10.000 € | 14.000 € | 82.000 € |
-| Laden 2: Startkosten Preis-Stufe | 54 € | 65 € | 520 € |
-| Laden 2: Startkosten Training | 325 € | 900 € | 830 € |
-| Laden 2: Ziel | 7.000.000 € | 5.300.000 € | 42.000.000 € |
-| Laden 3: Startkosten Preis-Stufe | 950 € | 1.500 € | 11.000 € |
-| Laden 3: Startkosten Training | 5.700 € | 4.700 € | 24.000 € |
-| Laden 3: Ziel | 950.000.000 € | 860.000.000 € | 2.200.000.000 € |
+| Stumpfes Küchenmesser | 50 € | 54 € | 120 € |
+| Brotmesser | 480 € | 600 € | 280 € |
+| Scharfes Dönermesser | 1.800 € | 3.700 € | 10.000 € |
+| Damaszener-Säbel | 54.000 € | 110.000 € | 65.000 € |
+| Elektromesser | 135.000 € | 200.000 € | 2.700.000 € |
+| Turbo-Kettensäge | 1.100.000 € | 1.100.000 € | 7.800.000 € |
+| Laserschneider | 19.000.000 € | 29.000.000 € | 360.000.000 € |
+| Plasma-Schwert | 95.000.000 € | 100.000.000 € | 720.000.000 € |
+| Kassierer einstellen | 140 € | 220 € | 99 € |
+| Beleger einstellen | 420 € | 520 € | 270 € |
+| Schneider einstellen | 1.800 € | 2.000 € | 540 € |
+| Laden 1: Startkosten Training | 36 € | 40 € | 210 € |
+| Laden 1: Ziel | 10.000 € | 14.000 € | 280.000 € |
+| Laden 2: Startkosten Preis-Stufe | 54 € | 65 € | 820 € |
+| Laden 2: Startkosten Training | 325 € | 900 € | 13.000 € |
+| Laden 2: Ziel | 7.000.000 € | 5.300.000 € | 84.000.000 € |
+| Laden 3: Startkosten Preis-Stufe | 950 € | 1.500 € | 65.000 € |
+| Laden 3: Startkosten Training | 5.700 € | 4.700 € | 58.000 € |
+| Laden 3: Ziel | 950.000.000 € | 860.000.000 € | 5.600.000.000 € |
 
 ## Neue Verbesserungen
-- **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. Tiefkühl-Spieß 75 € (ab Laden 1), Frisches Hähnchen 1.200 € (ab Laden 1), Kalb vom Metzger 54.000 € (ab Laden 2), Bio-Weiderind 420.000 € (ab Laden 2), Dry-Aged-Rind 22.000.000 € (ab Laden 3), Wagyu-Spieß 160.000.000 € (ab Laden 3).
-- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr und 10 Minuten mehr Offline-Zeit. Startet in jedem Laden neu.
-- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer einen Döner mehr gleichzeitig. Startet in jedem Laden neu.
+- **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. Tiefkühl-Spieß 55 € (ab Laden 1), Frisches Hähnchen 320 € (ab Laden 1), Kalb vom Metzger 39.000 € (ab Laden 2), Bio-Weiderind 870.000 € (ab Laden 2), Dry-Aged-Rind 22.000.000 € (ab Laden 3), Wagyu-Spieß 910.000.000 € (ab Laden 3).
+- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr, und der Schneider schneidet pro Durchgang eine halbe Portion mehr. Startet in jedem Laden neu.
+- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer pro Durchgang einen Döner mehr, wirklich gleichzeitig. Startet in jedem Laden neu.
 
 | Ausbau | Kosten je Stufe |
 |---|---|
-| Fleischschale, Laden 1 | 320 €, 800 €, 2.000 €, 5.000 €, 12.500 €, 31.250 € |
-| Theke, Laden 1 | 4.600 €, 27.600 €, 165.600 € |
-| Fleischschale, Laden 2 | 1.700 €, 4.250 €, 10.625 €, 26.563 €, 66.406 €, 166.016 € |
-| Theke, Laden 2 | 49.000 €, 294.000 €, 1.764.000 € |
-| Fleischschale, Laden 3 | 300.000 €, 750.000 €, 1.875.000 €, 4.687.500 €, 11.718.750 €, 29.296.875 € |
-| Theke, Laden 3 | 2.300.000 €, 13.800.000 €, 82.800.000 € |
+| Fleischschale, Laden 1 | 690 €, 1.725 €, 4.313 €, 10.781 €, 26.953 €, 67.383 € |
+| Theke, Laden 1 | 1.800 €, 10.800 €, 64.800 € |
+| Fleischschale, Laden 2 | 58.000 €, 145.000 €, 362.500 €, 906.250 €, 2.265.625 €, 5.664.063 € |
+| Theke, Laden 2 | 14.000 €, 84.000 €, 504.000 € |
+| Fleischschale, Laden 3 | 2.800.000 €, 7.000.000 €, 17.500.000 €, 43.750.000 €, 109.375.000 €, 273.437.500 € |
+| Theke, Laden 3 | 400.000 €, 2.400.000 €, 14.400.000 € |
+
+## Boni
+- **Dönerrausch:** 15 Sekunden zählt jeder Verkauf 3-fach. Die Leiste füllt sich in 180 Sekunden von selbst, beim Spielen schneller.
+- **Goldener Döner:** alle 100 bis 200 Sekunden. 45 % Geld (45 s Einnahmen), 25 % Gratis-Rausch, 20 % Happy Hour (30 s doppelt), 10 % Jackpot (180 s Einnahmen).
+- **Aufträge:** Belohnung 25 Sekunden Einnahmen.
+- **Chef-Bestellungen:** ab dem Beleger, je 1,5 Sekunden Einnahmen, mit Serie bis zum 3-Fachen.
 
 ## Offline
-Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: 3:08 h.
+Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: 3:10 h.
 
 | Sitzungen | Filialleiter gekauft | aktive Spielzeit | Ersparnis | Dauer |
 |---|---|---|---|---|
-| 3 × 15 min | nein | 2:00 h | 36 % | 2,4 Tage |
-| 3 × 15 min | ja | 1:54 h | 39 % | 2,1 Tage |
-| 3 × 30 min | nein | 2:22 h | 24 % | 1,2 Tage |
-| 3 × 30 min | ja | 2:30 h | 20 % | 1,5 Tage |
-| 3 × 45 min | nein | 2:30 h | 20 % | 1,0 Tage |
-| 3 × 45 min | ja | 2:15 h | 28 % | 1,0 Tage |
+| 3 × 15 min | nein | 2:00 h | 37 % | 2,4 Tage |
+| 3 × 15 min | ja | 1:30 h | 53 % | 1,9 Tage |
+| 3 × 30 min | nein | 2:14 h | 29 % | 1,2 Tage |
+| 3 × 30 min | ja | 2:00 h | 37 % | 1,2 Tage |
+| 3 × 45 min | nein | 2:45 h | 13 % | 1,0 Tage |
+| 3 × 45 min | ja | 2:15 h | 29 % | 1,0 Tage |
 
 Je kürzer die Sitzungen, desto mehr spart Offline, weil auf jede Spielminute mehr Pause kommt.
 
 ## Wofür das Geld ausgegeben wird (Normal)
 | Art | Käufe | Anteil Laden 1 | Laden 2 | Laden 3 |
 |---|---|---|---|---|
-| Preis | 137 | 45 % | 76 % | 26 % |
-| Werkzeug | 9 | 6 % | 2 % | 7 % |
-| Fleisch | 6 | 1 % | 1 % | 6 % |
-| Theke | 7 | 3 % | 4 % | 3 % |
-| Schale | 16 | 6 % | 1 % | 1 % |
-| Training Kassierer | 48 | 2 % | 2 % | 16 % |
-| Training Beleger | 55 | 8 % | 5 % | 37 % |
-| Training Schneider | 54 | 28 % | 10 % | 3 % |
+| Preis | 138 | 38 % | 45 % | 44 % |
+| Werkzeug | 9 | 5 % | 8 % | 9 % |
+| Fleisch | 6 | 0 % | 1 % | 8 % |
+| Theke | 8 | 6 % | 0 % | 0 % |
+| Schale | 13 | 8 % | 3 % | 1 % |
+| Training Kassierer | 48 | 8 % | 12 % | 11 % |
+| Training Beleger | 54 | 17 % | 27 % | 26 % |
+| Training Schneider | 41 | 17 % | 4 % | 1 % |
 
 | Werkzeug | gekauft nach | Einnahmen direkt danach |
 |---|---|---|
 | Buttermesser | 0 min | +24 % |
-| Stumpfes Küchenmesser | 8 min | +24 % |
-| Brotmesser | 19 min | +18 % |
-| Scharfes Dönermesser | 31 min | +23 % |
-| Damaszener-Säbel | 65 min | +16 % |
-| Elektromesser | 87 min | +21 % |
-| Turbo-Kettensäge | 95 min | +18 % |
-| Laserschneider | 159 min | +16 % |
-| Plasma-Schwert | 178 min | +17 % |
+| Stumpfes Küchenmesser | 7 min | +19 % |
+| Brotmesser | 12 min | +24 % |
+| Scharfes Dönermesser | 19 min | +24 % |
+| Damaszener-Säbel | 39 min | +16 % |
+| Elektromesser | 87 min | +17 % |
+| Turbo-Kettensäge | 94 min | +18 % |
+| Laserschneider | 162 min | +15 % |
+| Plasma-Schwert | 171 min | +15 % |
 
 ## Start in jedem Laden (Normal)
 | | erster Kauf | zehnter Kauf |
 |---|---|---|
-| Laden 1 | 28 s | 5,3 min |
-| Laden 2 | 8 s | 3,0 min |
-| Laden 3 | 20 s | 0,6 min |
+| Laden 1 | 15 s | 4,4 min |
+| Laden 2 | 4 s | 2,4 min |
+| Laden 3 | 2 s | 0,8 min |
 
 ## Gegenprobe mit dem echten Spiel
 Ein Bot spielt das fertige Spielmodul mit einzelnen Handgriffen vom ersten Döner bis zum Ende.
 
 | Spielertyp | Simulation mit Kalle | echtes Spiel | verkaufte Döner |
 |---|---|---|---|
-| Ideal | 3:12 h | 3:17 h | 28.761 |
-| Normal | 3:08 h | 3:09 h | 31.039 |
-| Gemütlich | 3:15 h | 3:17 h | 33.109 |
-| Planlos | 4:15 h | 4:18 h | 44.581 |
+| Ideal | 2:57 h | 2:52 h | 44.086 |
+| Normal | 3:10 h | 3:12 h | 47.193 |
+| Gemütlich | 3:26 h | 3:37 h | 55.471 |
+| Planlos | 4:21 h | 4:26 h | 71.713 |
 
 ## Annahmen der Simulation
 - Freie Stationen macht der Spieler ganz. An einer besetzten Station zählt jeder Handgriff 0,33-fach.
 - „Das Lohnendste“ ist die kleinste Summe aus Wartezeit und Amortisation. Die Stufen bis zur nächsten Preis-Verdopplung zählen dabei auch als Paket, weil das Spiel sie anzeigt.
-- Die Fleischschale bringt online keine zählbaren Einnahmen. Die Typen „Normal“ und „Gemütlich“ kaufen sie nebenbei, sobald sie höchstens 20 Sekunden Einnahmen kostet.
+- Rausch, Goldener Döner, Aufträge und Chef-Bestellungen zählen in der Simulation als mittlerer Zuschlag. Die Gegenprobe mit dem Bot spielt sie einzeln.
 - Personal wird eingestellt, sobald Person und Einarbeitung höchstens 150 Sekunden Einnahmen kosten. Direkt nach dem Einstellen von Beleger und Schneider sinken die Einnahmen, bis sie eingearbeitet sind.
 - Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis 13 Minuten).
 - „Planlos“ kauft immer das Billigste, spart aber auf das Ladenziel, sobald es in 5 Minuten erreichbar ist.

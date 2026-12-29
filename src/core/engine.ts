@@ -14,7 +14,7 @@ export const toppingsFor = (shop: number) => TOPPINGS.map((_, i) => i).filter(i 
 
 export type Customer = { id: number; look: number; order: number[]; wait: number };
 export type Ready = { id: number; tip: number; wrong: boolean };
-export type Stats = { time: number; sold: number; taps: number; bestTip: number; earned: number; offline: number; perfect: number; ads: number; shopTime: number[] };
+export type Stats = { time: number; sold: number; taps: number; bestTip: number; earned: number; offline: number; perfect: number; ads: number; rages: number; golds: number; chefs: number; jobs: number; shopTime: number[] };
 export type Game = {
   v: 1; money: number; shop: number; level: number; tool: number; hired: number; train: number[]; manager: number;
   /** Ausbau: Fleischschale und Theke (pro Laden), Fleischsorte (bleibt) */
@@ -23,17 +23,33 @@ export type Game = {
   /** laufende Arbeit */
   meat: number; bread: number[] | null; queue: Customer[]; ready: Ready[]; coins: { value: number; n: number };
   work: number[]; ema: number; nextId: number; kalle: { next: number; left: number; act: number }; hints: string[];
+  /** Boni: Rausch-Leiste, Restzeiten, Goldener Döner, Auftrag */
+  rage: number; rageLeft: number; happyLeft: number; gold: { next: number; left: number; n: number }; job: Job;
+  /** Chef-Bestellung: Zutaten der Reihe nach, at = nächste, streak = Serie */
+  chef: Chef;
 };
 export type Event =
   | { t: 'sale'; value: number; tip: number; wrong: boolean; auto: boolean }
   | { t: 'cut' | 'auto-cut' | 'made' | 'coins' | 'kalle' | 'kalle-end'; value?: number }
-  | { t: 'award'; id: string };
+  | { t: 'award'; id: string }
+  | { t: 'rage' | 'rage-end' | 'gold' | 'gold-gone' | 'job-done' }
+  | { t: 'chef'; value: number; streak: number }
+  | { t: 'chef-new' | 'chef-late' }
+  | { t: 'prize'; prize: Prize; value: number };
+export type Prize = 'money' | 'jackpot' | 'rage' | 'happy';
+export type Chef = { id: number; look: number; seq: number[]; at: number; left: number; next: number; streak: number; best: number };
+/** Auftrag: k = Art, n = Ziel, have = Fortschritt */
+export type Job = { k: JobKind; n: number; have: number };
+export const JOBS = ['sell', 'earn', 'buy', 'perfect', 'rage', 'gold', 'train'] as const;
+export type JobKind = (typeof JOBS)[number];
 
 export const newGame = (now = Date.now()): Game => ({
   v: 1, money: 0, shop: 0, level: 1, tool: 0, hired: 0, train: [0, 0, 0], manager: 0, tray: 0, desk: 0, beef: 0, old: [], finished: false, awards: [],
-  stats: { time: 0, sold: 0, taps: 0, bestTip: 0, earned: 0, offline: 0, perfect: 0, ads: 0, shopTime: [0] },
+  stats: { time: 0, sold: 0, taps: 0, bestTip: 0, earned: 0, offline: 0, perfect: 0, ads: 0, rages: 0, golds: 0, chefs: 0, jobs: 0, shopTime: [0] },
   sound: true, last: now, meat: 0, bread: null, queue: [], ready: [], coins: { value: 0, n: 0 }, work: [0, 0, 0], ema: 0, nextId: 0,
   kalle: { next: B.KALLE.every, left: 0, act: 0 }, hints: [],
+  rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
+  chef: { id: 0, look: 0, seq: [], at: 0, left: 0, next: B.CHEF.first, streak: 0, best: 0 },
 });
 
 const EMA = 45, STEP = 0.05;
@@ -50,9 +66,14 @@ export class Engine {
   get price() { return B.unitPrice(this.b, this.g.shop, this.g.level, this.g.tool, this.g.beef); }
   get all() { return this.g.hired >= 3; }
   get oldIncome() { return this.g.old.reduce((a, x) => a + x, 0); }
-  staffTime(i: number, extra = 0) { return B.staffTime(this.b, i, this.g.train[i] + extra, this.g.tool, this.g.desk); }
+  staffTime(i: number, extra = 0) { return B.staffTime(this.b, i, this.g.train[i] + extra, this.g.tool, this.g.desk, this.g.tray); }
+  /** Dauer eines Durchgangs und Döner pro Durchgang. */
+  rawTime(i: number, extra = 0) { return B.rawTime(this.b, i, this.g.train[i] + extra, this.g.tool); }
+  lanes(i: number) { return B.lanes(i, this.g.desk, this.g.tray); }
+  /** Faktor auf Verkäufe durch Rausch und Happy Hour. */
+  get boost() { return (this.g.rageLeft > 0 ? B.RAGE.factor : 1) * (this.g.happyLeft > 0 ? B.GOLD.happy.factor : 1); }
   /** Eigene Einnahmen/s ohne Mithelfen, nur wenn alle drei Leute da sind. */
-  get autoIncome() { return this.all ? B.autoRate(this.b, this.g.train, this.g.tool, this.g.desk) * B.staffSale(this.price, this.g.train[BELEG]) : 0; }
+  get autoIncome() { return this.all ? B.autoRate(this.b, this.g.train, this.g.tool, this.g.desk, this.g.tray) * B.staffSale(this.price, this.g.train[BELEG]) : 0; }
   get ownIncome() { return Math.max(this.autoIncome, this.g.ema); }
   /** Normale Einnahmen pro Sekunde, ohne Kalles Aktion. */
   get income() { return this.ownIncome + this.oldIncome; }
@@ -69,7 +90,7 @@ export class Engine {
   // ---- Ablauf
   private earn(x: number, own: boolean) {
     this.g.money += x; this.g.stats.earned += x;
-    if (own) this.g.ema += x / (this.kalleOn ? B.KALLE.factor : 1) / EMA;
+    if (own) this.job('earn', x);
   }
   private fill() {
     const g = this.g, max = this.b.shops[g.shop].queue;
@@ -95,7 +116,16 @@ export class Engine {
       if (g.kalle.left > 0) { g.kalle.left -= dt; if (g.kalle.left <= 0) this.kalleEnd(); }
       else if ((g.kalle.next -= dt) <= 0) { g.kalle.left = B.KALLE.duration; g.kalle.act++; this.events.push({ t: 'kalle' }); }
     }
-    for (let i = 0; i < g.hired; i++) g.work[i] += dt / this.staffTime(i);
+    if (g.rageLeft > 0) { if ((g.rageLeft -= dt) <= 0) { g.rageLeft = 0; this.events.push({ t: 'rage-end' }); } } else this.fillRage(dt / B.RAGE.fillTime);
+    if (g.hired > BELEG) {
+      const c = g.chef;
+      if (!c.seq.length) { if ((c.next -= dt) <= 0) this.newChef(); }
+      else if (c.left > 0 && (c.left -= dt) <= 0) { c.left = 0; if (c.streak) this.events.push({ t: 'chef-late' }); c.streak = 0; }
+    }
+    if (g.happyLeft > 0) g.happyLeft = Math.max(0, g.happyLeft - dt);
+    if (g.gold.left > 0) { if ((g.gold.left -= dt) <= 0) { this.nextGold(); this.events.push({ t: 'gold-gone' }); } }
+    else if ((g.gold.next -= dt) <= 0) { g.gold.left = B.GOLD.stay; g.gold.n++; this.events.push({ t: 'gold' }); }
+    for (let i = 0; i < g.hired; i++) g.work[i] += dt / this.rawTime(i);
     this.flow();
   }
   private kalleEnd() { this.g.kalle.left = 0; this.g.kalle.next = B.KALLE.every; this.events.push({ t: 'kalle-end' }); }
@@ -103,28 +133,30 @@ export class Engine {
   private flow() {
     const g = this.g;
     if (g.hired > KASSE) {
-      while (g.work[KASSE] >= 1 && g.ready.length) { g.work[KASSE]--; this.sell(g.ready.shift()!); }
+      while (g.work[KASSE] >= 1 && g.ready.length) { g.work[KASSE]--; for (const r of g.ready.splice(0, this.lanes(KASSE))) this.sell(r); }
       if (g.work[KASSE] > 1) g.work[KASSE] = 1;
     }
     if (g.hired > BELEG) {
-      while (g.work[BELEG] >= 1 && g.meat >= 1 && g.ready.length < this.readyCap) {
-        g.work[BELEG]--; g.meat--;
-        const wrong = this.rnd() < B.errorRate(g.train[BELEG]);
-        g.ready.push({ id: -1, tip: wrong ? 0 : B.STAFF_TIP, wrong });
+      // Auf jedem freien Brett entsteht ein Döner, solange Fleisch und Platz da sind.
+      for (let n; g.work[BELEG] >= 1 && (n = Math.min(this.lanes(BELEG), Math.floor(g.meat + 1e-9), this.readyCap - g.ready.length)) >= 1;) {
+        g.work[BELEG]--; g.meat = Math.max(0, g.meat - n);
+        for (let k = 0; k < n; k++) { const wrong = this.rnd() < B.errorRate(g.train[BELEG]); g.ready.push({ id: -1, tip: wrong ? 0 : B.STAFF_TIP, wrong }); }
         this.events.push({ t: 'made' });
       }
       if (g.work[BELEG] > 1) g.work[BELEG] = 1;
     }
     if (g.hired > SCHNITT) {
-      while (g.work[SCHNITT] >= 1 && g.meat + 1 <= this.meatCap) { g.work[SCHNITT]--; g.meat++; this.events.push({ t: 'auto-cut' }); }
+      const n = this.lanes(SCHNITT);
+      while (g.work[SCHNITT] >= 1 && g.meat + n <= this.meatCap + 1e-9) { g.work[SCHNITT]--; g.meat += n; this.events.push({ t: 'auto-cut' }); }
       if (g.work[SCHNITT] > 1) g.work[SCHNITT] = 1;
     }
     if (this.events.length > 400) this.events.splice(0, this.events.length - 400);
   }
   private sell(r: Ready) {
-    const g = this.g, f = this.kalleOn ? B.KALLE.factor : 1, tip = this.price * B.TIP_MAX * r.tip * f, value = this.price * f + tip;
+    const g = this.g, f = (this.kalleOn ? B.KALLE.factor : 1) * this.boost, tip = this.price * B.TIP_MAX * r.tip * f, value = this.price * f + tip;
     if (r.id < 0) { g.queue.shift(); this.fill(); }
-    this.count(tip);
+    g.ema += value / f / EMA; // normale Einnahmen, ohne Boni und ohne Kalle
+    this.count(tip); this.job('sell');
     if (g.hired > KASSE) this.earn(value, true);
     else { g.coins.value += value; g.coins.n++; }
     this.events.push({ t: 'sale', value, tip, wrong: r.wrong, auto: g.hired > KASSE });
@@ -135,7 +167,7 @@ export class Engine {
   // ---- Handgriffe
   /** Tipp auf den Spieß. */
   tapSpit(): boolean {
-    const g = this.g; g.stats.taps++;
+    const g = this.g; this.touch();
     if (g.meat >= this.meatCap) return false;
     g.meat = Math.min(this.meatCap, g.meat + (g.hired > SCHNITT ? B.HELP : 1) / this.b.tools[g.tool].taps + 1e-9);
     this.events.push({ t: 'cut' }); this.flow();
@@ -143,10 +175,10 @@ export class Engine {
   }
   /** Mithelfen an einer besetzten Station (Theke oder Kasse). */
   help(i: number): boolean {
-    const g = this.g; g.stats.taps++;
+    const g = this.g; this.touch();
     if (g.hired <= i) return false;
     if (i === BELEG ? g.meat < 1 || g.ready.length >= this.readyCap : !g.ready.length) return false;
-    g.work[i] += B.HELP / B.HELP_TAPS[i]; this.flow();
+    g.work[i] += B.HELP / B.HELP_TAPS[i] / this.lanes(i); this.flow();
     return true;
   }
   tapBread(): boolean {
@@ -170,7 +202,7 @@ export class Engine {
     const c = id === undefined ? g.queue.find(q => this.matches(q)) ?? g.queue[0] : g.queue.find(q => q.id === id);
     if (!c) return false;
     const wrong = !this.matches(c), r = { id: c.id, tip: wrong ? 0 : tipShare(c.wait), wrong };
-    if (!wrong) g.stats.perfect++;
+    if (!wrong) { g.stats.perfect++; this.job('perfect'); this.fillRage(B.RAGE.perPerfect); }
     g.bread = null; g.queue = g.queue.filter(q => q !== c); this.fill();
     if (g.hired > KASSE) g.ready.push(r); else this.sell(r);
     return true;
@@ -193,10 +225,10 @@ export class Engine {
   get beefCost() { return B.beefCost(this.b, this.g.shop, this.g.beef); }
   get managerCost() { return this.g.shop >= 1 ? this.b.managerCost[this.g.manager] ?? Infinity : Infinity; }
   get goalCost() { return this.g.finished ? Infinity : this.b.shops[this.g.shop].goal; }
-  private bought(ok: boolean) { if (ok) checkAwards(this); return ok; }
+  private bought(ok: boolean) { if (ok) { this.job('buy'); checkAwards(this); } return ok; }
   buyTool() { return this.bought(this.pay(this.toolCost) && !!++this.g.tool); }
   buyLevel() { return this.bought(this.pay(this.levelCost) && !!++this.g.level); }
-  buyTrain(i: number) { return this.bought(i < this.g.hired && this.pay(this.trainCost(i)) && !!++this.g.train[i]); }
+  buyTrain(i: number) { const ok = i < this.g.hired && this.pay(this.trainCost(i)) && !!++this.g.train[i]; if (ok) this.job('train'); return this.bought(ok); }
   buyTray() { return this.bought(this.pay(this.trayCost) && !!++this.g.tray); }
   buyDesk() { return this.bought(this.pay(this.deskCost) && !!++this.g.desk); }
   buyBeef() { return this.bought(this.pay(this.beefCost) && !!++this.g.beef); }
@@ -213,13 +245,15 @@ export class Engine {
   buyGoal() {
     const g = this.g, own = this.ownIncome;
     if (!this.pay(this.goalCost)) return false;
+    g.rageLeft = 0; g.happyLeft = 0;
     if (g.shop === this.b.shops.length - 1) { g.finished = true; g.kalle.left = 0; }
     else {
       Object.assign(g, {
         shop: g.shop + 1, money: 0, level: 1, train: [0, 0, 0], tray: 0, desk: 0, old: [...g.old, own * B.OLD_SHOP],
         meat: 0, bread: null, queue: [], ready: [], coins: { value: 0, n: 0 }, work: [0, 0, 0], ema: 0, kalle: { next: B.KALLE.every, left: 0, act: 0 },
       });
-      g.stats.shopTime[g.shop] = 0; this.fill();
+      Object.assign(g.chef, { seq: [], next: B.CHEF.first });
+      g.stats.shopTime[g.shop] = 0; this.fill(); this.newJob();
     }
     return this.bought(true);
   }
@@ -230,8 +264,61 @@ export class Engine {
     return true;
   }
 
+  // ---- Boni
+  private touch() { this.g.stats.taps++; if (this.g.rageLeft <= 0) this.fillRage(B.RAGE.perTap); }
+  private fillRage(x: number) { this.g.rage = Math.min(1, this.g.rage + x); }
+  /** Dönerrausch zünden. Vertreibt auch Kalle. */
+  startRage(): boolean {
+    const g = this.g; if (g.rage < 1 || g.rageLeft > 0) return false;
+    g.rage = 0; this.rush(); return true;
+  }
+  private rush() {
+    const g = this.g; g.rageLeft = B.RAGE.seconds; g.stats.rages++; this.job('rage'); this.events.push({ t: 'rage' });
+    if (this.kalleOn) this.kalleEnd(); checkAwards(this);
+  }
+  private nextGold() { this.g.gold.left = 0; this.g.gold.next = B.GOLD.min + this.rnd() * (B.GOLD.max - B.GOLD.min); }
+  /** Belohnung in Sekunden normaler Einnahmen, mindestens ein paar Döner wert. */
+  worth(seconds: number) { return Math.max(this.income * seconds, this.price * seconds / 25); }
+  private gift(x: number) { this.g.money += x; this.g.stats.earned += x; }
+  catchGold(): Prize | null {
+    const g = this.g, G = B.GOLD; if (g.gold.left <= 0) return null;
+    // Der allererste bringt immer Geld, danach entscheidet der Zufall.
+    let r = g.stats.golds ? this.rnd() : 0; this.nextGold(); g.stats.golds++; this.job('gold');
+    const prize: Prize = r < G.money.p ? 'money' : (r -= G.money.p) < G.rage.p ? 'rage' : (r -= G.rage.p) < G.happy.p ? 'happy' : 'jackpot';
+    const value = prize === 'money' ? this.worth(G.money.s) : prize === 'jackpot' ? this.worth(G.jackpot.s) : 0;
+    this.gift(value); if (prize === 'happy') g.happyLeft += G.happy.s; if (prize === 'rage') this.rush();
+    this.events.push({ t: 'prize', prize, value }); checkAwards(this); return prize;
+  }
+  private newChef() {
+    const g = this.g, all = this.toppings, seq: number[] = [];
+    for (let i = 0; i < B.CHEF.length + g.shop; i++) { const pool = all.filter(t => t !== seq[i - 1]); seq.push(pool[Math.floor(this.rnd() * pool.length)]); }
+    Object.assign(g.chef, { id: g.chef.id + 1, look: Math.floor(this.rnd() * 1e6), seq, at: 0, left: B.CHEF.time }); this.events.push({ t: 'chef-new' });
+  }
+  get chefReward() { return this.worth(B.CHEF.pay * B.chefFactor(this.g.chef.streak)); }
+  /** Zutat für die Chef-Bestellung: true = richtig, false = falsch (Serie weg), null = gerade keine Bestellung. */
+  tapChef(i: number): boolean | null {
+    const g = this.g, c = g.chef; g.stats.taps++; if (!c.seq.length) return null;
+    if (c.seq[c.at] !== i) { c.streak = 0; return false; }
+    if (++c.at < c.seq.length) return true;
+    const value = this.chefReward; this.gift(value); c.streak++; c.best = Math.max(c.best, c.streak); c.seq = []; c.next = B.CHEF.gap; g.stats.chefs++;
+    if (g.rageLeft <= 0) this.fillRage(B.CHEF.rage); this.job('perfect'); this.events.push({ t: 'chef', value, streak: c.streak }); checkAwards(this);
+    return true;
+  }
+  private job(k: JobKind, x = 1) { const j = this.g.job; if (j.k !== k || j.have >= j.n) return; j.have = Math.min(j.n, j.have + x); if (j.have >= j.n) this.events.push({ t: 'job-done' }); }
+  get jobDone() { return this.g.job.have >= this.g.job.n; }
+  get jobReward() { return this.worth(B.JOB.reward); }
+  claimJob(): number {
+    if (!this.jobDone) return 0; const v = this.jobReward; this.gift(v); this.fillRage(B.JOB.rage); this.g.stats.jobs++; this.newJob(); checkAwards(this); return v;
+  }
+  private newJob() {
+    const g = this.g, last = g.job.k, kinds = JOBS.filter(k => k !== last && (k !== 'train' || g.hired > 0) && (k !== 'gold' || g.gold.next < 50 || g.gold.left > 0));
+    const k = kinds[Math.floor(this.rnd() * kinds.length)], nice = (x: number) => { const e = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.ceil(x / e) * e; };
+    const n = k === 'sell' ? nice(Math.max(5, (this.ownIncome / this.price) * 50)) : k === 'earn' ? nice(Math.max(this.price * 5, this.ownIncome * 60)) : k === 'buy' ? 2 : k === 'perfect' ? 5 : 1;
+    g.job = { k, n, have: 0 };
+  }
+
   // ---- Offline
-  get offlineHours() { return B.offlineHours(this.b, this.g.manager, this.g.tray); }
+  get offlineHours() { return B.offlineHours(this.b, this.g.manager); }
   offlineGain(seconds: number) {
     if (!this.all || !(seconds > 0)) return 0;
     return (this.autoIncome + this.oldIncome) * B.offlineShare(this.b, this.g.manager) * Math.min(seconds, 3600 * this.offlineHours);

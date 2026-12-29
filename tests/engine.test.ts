@@ -49,7 +49,7 @@ test('Kalle: 45 Sekunden 30 % weniger, Werbung beendet sofort', () => {
 });
 test('Fleischschale: erst mit Kassierer, mehr Plätze, längere Offline-Zeit', () => {
   const e = make({ money: 1e9 }); expect(e.buyTray()).toBe(false); e.hire(); expect(e.buyTray()).toBe(true);
-  for (let i = 0; i < 99; i++) e.tapSpit(); expect(Math.floor(e.g.meat)).toBe(5); expect(e.offlineHours).toBeCloseTo(2 + 1 / 6);
+  for (let i = 0; i < 99; i++) e.tapSpit(); expect(Math.floor(e.g.meat)).toBe(5); expect(e.offlineHours).toBe(2);
   for (let i = 0; i < 20; i++) e.buyTray(); expect(e.g.tray).toBe(B.BALANCE.trayMax); expect(e.meatCap).toBe(15);
 });
 test('Theke: erst mit Beleger, Beleger und Kassierer arbeiten mehrfach', () => {

@@ -13,9 +13,9 @@ export type Result = { shopEnd: number[]; total: number; buys: Buy[]; offline: n
 export function rate(b: Balance, s: State, p: Player): number {
   const own = [B.HAND[0], B.HAND[1], b.tools[s.tool].taps / p.tps];
   const st = [0, 1, 2].map(i => i < s.hired
-    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
+    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk, s.tray), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
     : { base: 0, cost: own[i] }).sort((x, y) => x.base - y.base);
-  let budget = p.active, r = st[0].base, cost = 0;
+  let budget = p.active * (s.hired > B.BELEG && b.trayMax ? 1 - chefShare(s.shop, p) : 1), r = st[0].base, cost = 0;
   for (let i = 0; i < 3; i++) {
     cost += st[i].cost;
     const next = i < 2 ? st[i + 1].base : Infinity;
@@ -29,14 +29,29 @@ export function ownIncome(b: Balance, s: State, p: Player): number {
   return rate(b, s, p) * (s.hired > B.BELEG ? B.staffSale(price, s.train[B.BELEG]) : price * (1 + B.TIP_MAX * 0.8));
 }
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-export const income = (b: Balance, s: State, p: Player) => ownIncome(b, s, p) + sum(s.old);
+/** Sekunden pro Tipp bei einer Chef-Bestellung: hinschauen und die richtige Zutat treffen. */
+export const CHEF_TAP = 0.5;
+const chefCycle = (shop: number, p: Player) => B.CHEF.gap + ((B.CHEF.length + shop) * CHEF_TAP) / p.active;
+/** Anteil der aktiven Zeit, der in Chef-Bestellungen fließt. */
+const chefShare = (shop: number, p: Player) => ((B.CHEF.length + shop) * CHEF_TAP) / p.active / chefCycle(shop, p);
+/** Mittlerer Zuschlag durch Dönerrausch (r, auf eigene Verkäufe) sowie Goldenen Döner und Aufträge (x, Sekunden Einnahmen pro Sekunde). */
+export function bonus(b: Balance, p: Player, s?: State) {
+  if (b.trayMax === 0) return { r: 0, x: 0 }; // Plan und Version 1.0 hatten keine Boni
+  const G = B.GOLD, R = B.RAGE, fill = 1 / R.fillTime + 0.5 * p.active * p.tps * R.perTap, cycle = 1 / fill + 5 + R.seconds;
+  const gold = (G.money.p * G.money.s + G.jackpot.p * G.jackpot.s + G.rage.p * R.seconds * (R.factor - 1) + G.happy.p * G.happy.s) * p.active / ((G.min + G.max) / 2 + 4);
+  return { r: (R.seconds * (R.factor - 1)) / cycle, x: gold + B.JOB.reward / JOB_TIME + (s && s.hired > B.BELEG ? (B.CHEF.pay * CHEF_AVG) / chefCycle(s.shop, p) : 0) };
+}
+/** Gemessen mit dem Bot: so lange dauert ein Auftrag im Schnitt. */
+/** Gemessen: mittlerer Serien-Faktor. */
+export const CHEF_AVG = 2.4;
+export const JOB_TIME = 80;
+export const income = (b: Balance, s: State, p: Player) => { const o = ownIncome(b, s, p), k = bonus(b, p, s), old = sum(s.old); return o * (1 + k.r) + old + k.x * (o + old); };
 
 export type Opt = { what: string; kind: string; cost: number; next: State; saveUp?: number };
 /** Mindestanteil des Preises, der vor dem Ladenziel zurückkommen muss, damit ein Kauf als sinnvoll gilt. */
 export const BACK = 1 / 3;
 /** Filialleiter kaufen, sobald die Stufe höchstens so viele Sekunden Einnahmen kostet. */
 export const FL_WAIT = 60;
-export const TRAY_WAIT = 20;
 export const HIRE_WAIT = 150;
 export function options(b: Balance, s: State): Opt[] {
   const o: Opt[] = [{ what: `Preis ${s.level + 1}`, kind: 'Preis', cost: B.priceCost(b, s.shop, s.level), next: { ...s, level: s.level + 1 } }];
@@ -86,9 +101,6 @@ export function choose(b: Balance, s: State, p: Player, manager = false): Opt | 
     }
     if (cost / inc < HIRE_WAIT && s.money + inc * HIRE_WAIT > cost && toGoal > 120) best = { ...h, saveUp: cost };
   }
-  // Die Schale bringt online nichts Zählbares: nebenbei mitnehmen, wenn sie wenig kostet.
-  const tray = B.trayCost(b, s.shop, s.tray);
-  if (!p.cheapest && p.active < 1 && s.hired === 3 && tray < inc * TRAY_WAIT && toGoal > 300) best = { what: `Schale ${s.tray + 1}`, kind: 'Schale', cost: tray, next: { ...s, tray: s.tray + 1 } };
   // Filialleiter: siehe FL_WAIT
   if (manager && s.shop >= 1 && s.manager < b.managerCost.length) {
     const cost = b.managerCost[s.manager];
@@ -122,8 +134,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
       nextGap += p.sessions!.play;
       const gap = p.sessions!.gaps[gapNo++ % p.sessions!.gaps.length]; days += (gap + p.sessions!.play) / 86400;
       if (o.useOffline && s.hired === 3) {
-        const auto = B.autoRate(b, s.train, s.tool, s.desk) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool, s.beef), s.train[1]) + sum(s.old);
-        const e = auto * B.offlineShare(b, s.manager) * Math.min(gap, 3600 * B.offlineHours(b, s.manager, s.tray));
+        const auto = B.autoRate(b, s.train, s.tool, s.desk, s.tray) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool, s.beef), s.train[1]) + sum(s.old);
+        const e = auto * B.offlineShare(b, s.manager) * Math.min(gap, 3600 * B.offlineHours(b, s.manager));
         offline += e; s.money += e;
         if (kalleLeft > 0) { kalleLeft = 0; kalleAt = t + B.KALLE.every; }
       }
@@ -150,8 +162,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
 }
 
 export const PLAYERS: Player[] = [
-  { name: 'Ideal', tps: 4, active: 1 },
-  { name: 'Normal', tps: 3.5, active: 0.8 },
-  { name: 'Gemütlich', tps: 3, active: 0.6 },
-  { name: 'Planlos', tps: 3.5, active: 0.8, cheapest: true },
+  { name: 'Ideal', tps: 5, active: 1 },
+  { name: 'Normal', tps: 4, active: 0.8 },
+  { name: 'Gemütlich', tps: 4, active: 0.6 },
+  { name: 'Planlos', tps: 4, active: 0.8, cheapest: true },
 ];

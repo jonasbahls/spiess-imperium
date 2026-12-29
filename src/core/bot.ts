@@ -1,7 +1,7 @@
 /* Spielt das echte Spiel über dieselben Handgriffe wie ein Mensch. Für Tests und den Testmodus. */
 import { BALANCE, HAND, BELEG, KASSE, SCHNITT } from './balance.ts';
 import type { Engine } from './engine.ts';
-import { choose, type Player, type State } from './planner.ts';
+import { choose, CHEF_TAP, type Player, type State } from './planner.ts';
 
 export class Bot {
   busy = 0; private act: (() => void) | null = null; private target: (() => boolean) | null = null; private cost = 0; private key = '';
@@ -16,6 +16,7 @@ export class Bot {
   tick(dt: number) {
     this.shop();
     if (this.e.kalleOn && 45 - this.e.g.kalle.left >= this.react) this.e.counterAd();
+    this.bonus(dt);
     this.busy -= dt * this.p.active; // Pausen verteilen sich gleichmäßig
     for (let i = 0; this.busy <= 0 && i < 20; i++) {
       this.act?.(); this.act = null;
@@ -23,6 +24,14 @@ export class Bot {
       this.busy += time; this.act = act;
       if (!act) { this.busy = 0; break; }
     }
+  }
+  private wait = { rage: 0, job: 0 }; private gold = -1;
+  /** Greift zu wie ein Mensch: Rausch und Auftrag nach 5 Sekunden, Goldener Döner so oft, wie der Spieler hinschaut. */
+  private bonus(dt: number) {
+    const e = this.e, g = e.g;
+    this.wait.rage = g.rage >= 1 && g.rageLeft <= 0 ? this.wait.rage + dt : 0; if (this.wait.rage > 5) e.startRage();
+    this.wait.job = e.jobDone ? this.wait.job + dt : 0; if (this.wait.job > 5) e.claimJob();
+    if (g.gold.left > 0 && g.gold.left < 9 && this.gold !== g.gold.n) { this.gold = g.gold.n; if (e.rnd() < this.p.active) e.catchGold(); }
   }
   private shop() {
     const e = this.e, g = e.g;
@@ -54,6 +63,7 @@ export class Bot {
       if (g.meat < 1) return cut;
       return g.ready.length ? [tap, () => { e.help(KASSE); }] : [0, null];
     }
+    if (g.chef.seq.length) { const t = g.chef.seq[g.chef.at]; return [CHEF_TAP, () => { e.tapChef(e.rnd() < 0.01 ? (t + 1) % 3 : t); }]; }
     // Freie Station zuerst, sonst dort helfen, wo es am längsten dauert
     if (g.hired <= SCHNITT && g.meat < 2) return cut;
     const rates = [0, 1, 2].map(i => i < g.hired ? 1 / e.staffTime(i) : Infinity);

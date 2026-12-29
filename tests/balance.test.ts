@@ -22,9 +22,10 @@ test('Spielzeiten, auch mit Kalle', () => {
   expect(h(N.total)).toBeGreaterThan(3); expect(h(N.total)).toBeLessThan(4);
 });
 test('Tempo der Käufe', () => {
-  expect(Math.abs(N.buys[0].t - 30)).toBeLessThan(8);
-  const n = N.buys.filter(x => x.t <= 300).length; expect(n).toBeGreaterThanOrEqual(8); expect(n).toBeLessThanOrEqual(10);
-  expect(Math.abs(at('Kassierer') - 9)).toBeLessThan(5); expect(Math.abs(at('Beleger') - 19)).toBeLessThan(5); expect(Math.abs(at('Schneider') - 27)).toBeLessThan(5);
+  // Seit Version 1.2: Halten und Wischen macht den Anfang schneller, Personal kommt absichtlich früher.
+  expect(N.buys[0].t).toBeGreaterThan(10); expect(N.buys[0].t).toBeLessThan(30);
+  const n = N.buys.filter(x => x.t <= 300).length; expect(n).toBeGreaterThanOrEqual(8); expect(n).toBeLessThanOrEqual(13);
+  expect(Math.abs(at('Kassierer') - 3)).toBeLessThan(1.5); expect(Math.abs(at('Beleger') - 6.5)).toBeLessThan(2); expect(Math.abs(at('Schneider') - 12)).toBeLessThan(3);
   expect(Math.max(...N.buys.map((x, i) => x.t - (N.buys[i - 1]?.t ?? 0)))).toBeLessThan(5.5 * 60);
 });
 test('Alle Werkzeuge werden gekauft', () => { for (const r of R) expect(r.end.tool).toBe(9); });

@@ -1,6 +1,6 @@
 /* Speichern, Laden und Speicher-Code. Neue Felder bekommen beim Laden Standardwerte, alte Stände bleiben gültig. */
 import { BALANCE } from '../core/balance.ts';
-import { newGame, TOPPINGS, type Game } from '../core/engine.ts';
+import { JOBS, newGame, TOPPINGS, type Game } from '../core/engine.ts';
 
 const KEY = 'spiess.save', BACKUP = 'spiess.backup', BROKEN = 'spiess.broken';
 export const TEST_KEY = 'spiess.test';
@@ -13,7 +13,7 @@ const order = (x: unknown) => Array.isArray(x) && x.every(i => int(i, 0, TOPPING
 /** Prüft einen Spielstand vollständig. Wirft bei unmöglichen Werten. */
 export function check(raw: any): Game {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) throw new Error('Unbekanntes Format');
-  const base = newGame(), g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins } } as Game;
+  const base = newGame(), g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins }, gold: { ...base.gold, ...raw.gold }, job: { ...base.job, ...raw.job }, chef: { ...base.chef, ...raw.chef } } as Game;
   const s = g.stats, ok = num(g.money) && int(g.shop, 0, BALANCE.shops.length - 1) && int(g.level, 1, 2000) && int(g.tool, 0, BALANCE.tools.length - 1)
     && BALANCE.tools[g.tool].shop <= g.shop && int(g.hired, 0, 3) && nums(g.train, 3, x => int(x, 0, 2000)) && int(g.manager, 0, BALANCE.managerCost.length)
     && int(g.tray, 0, BALANCE.trayMax) && int(g.desk, 0, BALANCE.deskMax) && int(g.beef, 0, BALANCE.beef.length - 1) && BALANCE.beef[g.beef].shop <= g.shop
@@ -22,7 +22,10 @@ export function check(raw: any): Game {
     && (g.bread === null || order(g.bread)) && Array.isArray(g.queue) && g.queue.length <= 20 && g.queue.every(q => q && num(q.id) && num(q.look) && num(q.wait) && order(q.order))
     && Array.isArray(g.ready) && g.ready.length <= 50 && g.ready.every(r => r && num(r.id, -1) && num(r.tip, 0, 1))
     && num(g.coins.value) && num(g.coins.n) && num(g.kalle.next, -10) && num(g.kalle.left) && num(g.kalle.act)
-    && [s.time, s.sold, s.taps, s.bestTip, s.earned, s.offline, s.perfect, s.ads].every(x => num(x)) && Array.isArray(s.shopTime) && s.shopTime.every(x => num(x));
+    && num(g.rage, 0, 1) && num(g.rageLeft, 0, 60) && num(g.happyLeft, 0, 1e4) && num(g.gold.next, -10) && num(g.gold.left, 0, 60) && num(g.gold.n)
+    && order(g.chef.seq) && [g.chef.id, g.chef.look, g.chef.at, g.chef.left, g.chef.streak, g.chef.best].every(x => num(x)) && num(g.chef.next, -10)
+    && JOBS.includes(g.job.k) && num(g.job.n, 1) && num(g.job.have)
+    && [s.time, s.sold, s.taps, s.bestTip, s.earned, s.offline, s.perfect, s.ads, s.rages, s.golds, s.chefs, s.jobs].every(x => num(x)) && Array.isArray(s.shopTime) && s.shopTime.every(x => num(x));
   if (!ok) throw new Error('Ungültige Werte');
   g.finished = !!g.finished; g.sound = !!g.sound;
   return g;
