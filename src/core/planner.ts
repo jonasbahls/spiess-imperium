@@ -15,7 +15,7 @@ export function rate(b: Balance, s: State, p: Player): number {
   const st = [0, 1, 2].map(i => i < s.hired
     ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk, s.tray), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
     : { base: 0, cost: own[i] }).sort((x, y) => x.base - y.base);
-  let budget = p.active * (s.hired > B.BELEG && b.trayMax ? 1 - chefShare(s.shop, p) : 1) * (s.duel ? 1 - DUEL_TIME / DUEL_CYCLE : 1), r = st[0].base, cost = 0;
+  let budget = p.active * (s.hired > B.BELEG && b.steps.length ? 1 - chefShare(s.shop, p) : 1) * (s.duel ? 1 - DUEL_TIME / DUEL_CYCLE : 1), r = st[0].base, cost = 0;
   for (let i = 0; i < 3; i++) {
     cost += st[i].cost;
     const next = i < 2 ? st[i + 1].base : Infinity;
@@ -38,7 +38,7 @@ const chefShare = (shop: number, p: Player) => ((B.CHEF.length + shop) * CHEF_TA
 const DUEL_TIME = 28, DUEL_CYCLE = (B.DUEL.min + B.DUEL.max) / 2 + 5 + DUEL_TIME;
 /** Mittlerer Zuschlag durch Dönerrausch (r, auf eigene Verkäufe) sowie Goldenen Döner und Aufträge (x, Sekunden Einnahmen pro Sekunde). */
 export function bonus(b: Balance, p: Player, s?: State) {
-  if (b.trayMax === 0) return { r: 0, x: 0 }; // Plan und Version 1.0 hatten keine Boni
+  if (!b.steps.length) return { r: 0, x: 0 }; // Plan und Version 1.0 hatten keine Boni
   const G = B.GOLD, R = B.RAGE, fill = 1 / R.fillTime + 0.5 * p.active * p.tps * R.perTap, cycle = 1 / fill + 5 + R.seconds;
   const gold = (G.money.p * G.money.s + G.jackpot.p * G.jackpot.s + G.rage.p * R.seconds * (R.factor - 1) + G.happy.p * G.happy.s) * p.active / ((G.min + G.max) / 2 + 4);
   return { r: (R.seconds * (R.factor - 1)) / cycle, x: gold + B.JOB.reward / JOB_TIME + (s && s.hired > B.BELEG ? (B.CHEF.pay * CHEF_AVG) / chefCycle(s.shop, p) : 0) + (s?.duel ? (0.5 * B.DUEL.reward) / DUEL_CYCLE : 0) };
@@ -132,7 +132,7 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
       if (o.react !== undefined && B.KALLE.duration - kalleLeft >= o.react) { s.money -= Math.min(s.money, B.KALLE.adSeconds * cached); kalleLeft = 0; }
       if (kalleLeft <= 0) kalleAt = t + B.KALLE.every;
     }
-    if (!s.duel && b.trayMax && t >= B.DUEL.min) { s.duel = true; pick(); }
+    if (!s.duel && b.steps.length && t >= B.DUEL.min) { s.duel = true; pick(); }
     t += dt; s.money += inc * dt;
     if (open > 0) { open -= dt; s.money += own * (B.OPENING.factor - 1) * dt; }
     if (t >= nextGap) { // Pause zwischen zwei Sitzungen
@@ -151,8 +151,8 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
         buys.push({ t, what: b.shops[s.shop].goalName, cost: b.shops[s.shop].goal, shop: s.shop, kind: 'Ziel', gain: 0 });
         shopEnd.push(t);
         if (s.shop === b.shops.length - 1) return { shopEnd, total: t, buys, offline, end: s, days, startRates };
-        s = { ...s, shop: s.shop + 1, money: b.trayMax ? B.OPENING.cash * ownIncome(b, s, p) : 0, level: 1, train: B.keepTrain(b, s.train), tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
-        startRates.push(income(b, s, p)); if (b.trayMax) open = B.OPENING.seconds;
+        s = { ...s, shop: s.shop + 1, money: b.steps.length ? B.OPENING.cash * ownIncome(b, s, p) : 0, level: 1, train: B.keepTrain(b, s.train), tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
+        startRates.push(income(b, s, p)); if (b.steps.length) open = B.OPENING.seconds;
         if (s.shop === B.KALLE.fromShop) kalleAt = t + B.KALLE.every;
         pick(); break;
       }

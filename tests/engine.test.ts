@@ -49,13 +49,13 @@ test('Kalle: 45 Sekunden 30 % weniger, Werbung beendet sofort', () => {
 });
 test('Fleischschale: erst mit Kassierer, mehr Plätze, längere Offline-Zeit', () => {
   const e = make({ money: 1e9 }); expect(e.buyTray()).toBe(false); e.hire(); expect(e.buyTray()).toBe(true);
-  for (let i = 0; i < 99; i++) e.tapSpit(); expect(Math.floor(e.g.meat)).toBe(5); expect(e.offlineHours).toBe(2);
-  for (let i = 0; i < 20; i++) e.buyTray(); expect(e.g.tray).toBe(B.BALANCE.trayMax); expect(e.meatCap).toBe(15);
+  for (let i = 0; i < 99; i++) e.tapSpit(); expect(Math.floor(e.g.meat)).toBe(4); expect(e.offlineHours).toBe(2);
+  for (let i = 0; i < 20; i++) e.buyTray(); expect(e.g.tray).toBe(B.BALANCE.steps[0]); expect(e.meatCap).toBe(11);
 });
 test('Theke: erst mit Beleger, Beleger und Kassierer arbeiten mehrfach', () => {
-  const e = make({ money: 1e9, hired: 1 }); expect(e.buyDesk()).toBe(false); e.hire(); expect(e.buyDesk()).toBe(true); expect(e.staffTime(0)).toBeCloseTo(3); expect(e.staffTime(1)).toBeCloseTo(4.5); expect(e.staffTime(2)).toBeCloseTo(24);
+  const e = make({ money: 1e9, hired: 1 }); expect(e.buyDesk()).toBe(false); e.hire(); expect(e.buyDesk()).toBe(true); expect(e.staffTime(0)).toBeCloseTo(6 / 1.25); expect(e.staffTime(1)).toBeCloseTo(9 / 1.25); expect(e.staffTime(2)).toBeCloseTo(24);
   const run = (desk: number) => { const f = make({ shop: 2, old: [0, 0], hired: 3, tool: 9, desk }); f.g.finished = true; f.tick(3000); return f.g.stats.sold; };
-  expect(run(1) / run(0)).toBeCloseTo(2, 1); expect(run(3) / run(0)).toBeCloseTo(4, 1);
+  expect(run(4) / run(0)).toBeCloseTo(2, 1); expect(run(12) / run(0)).toBeCloseTo(4, 1);
 });
 test('Fleischsorte hebt den Preis und bleibt beim Ladenwechsel, Schale und Theke nicht', () => {
   const e = make({ money: 1e9, hired: 3, tray: 2, desk: 1 }), p = e.price; expect(e.buyBeef()).toBe(true); expect(e.price).toBeCloseTo(p * 1.2); e.buyBeef(); expect(e.buyBeef()).toBe(false); // nächste Sorte erst in Laden 2

@@ -262,14 +262,14 @@ export class Scene {
     const c = this.c, e = this.engine(), g = e.g, n = Math.floor(g.meat), cap = e.meatCap, tier = A.tierOf(g.level);
     // Fleischschale
     // Jede Ausbaustufe macht die Schale höher; ein Schild zeigt Vorrat und Plätze.
-    const top = 246 - g.tray * 3, per = cap > 14 ? 7 : cap > 8 ? 5 : cap > 3 ? 4 : 3, rows = Math.ceil(cap / per), rh = Math.min(13, (276 - top - 6) / Math.max(1, rows - 1));
-    path(c, `M8 ${top}H126L118 292H16Z`, ['#c9d2d8', '#c9d2d8', '#b9d3df', '#b9d3df', '#e8d9a0', '#e8d9a0', '#ffcf3a'][g.tray], 3); path(c, `M14 ${top + 6}H120L114 286H20Z`, '#8b979f', 2);
+    const top = 246 - g.tray * 1.3, per = cap > 20 ? 9 : cap > 14 ? 7 : cap > 8 ? 5 : cap > 3 ? 4 : 3, rows = Math.ceil(cap / per), rh = Math.min(13, (276 - top - 6) / Math.max(1, rows - 1));
+    path(c, `M8 ${top}H126L118 292H16Z`, ['#c9d2d8', '#c9d2d8', '#b9d3df', '#b9d3df', '#e8d9a0', '#e8d9a0', '#ffcf3a'][Math.min(6, Math.ceil(g.tray / 3))], 3); path(c, `M14 ${top + 6}H120L114 286H20Z`, '#8b979f', 2);
     const ms = cap > 14 ? 0.5 : cap > 8 ? 0.62 : cap > 3 ? 0.72 : 0.95; for (let i = 0; i < n; i++) A.meat(c, 67 + ((i % per) - (per - 1) / 2) * (88 / per), 277 - Math.floor(i / per) * rh, ms, g.beef);
     if (g.tray) { rr(c, 92, top - 12, 38, 17, 6, '#fffaf0', 2.5); text(c, `${n}/${cap}`, 111, top - 3, 11, INK); }
     if (n < cap) { rr(c, 20, 288, 94, 10, 5, '#3a2320', 2.5); const f = (g.meat - n) * 90; if (f > 3) rr(c, 22, 290, f, 6, 3, '#ffb13a', 0); } else { rr(c, 34, 286, 66, 15, 7, '#7cc142', 2.5); text(c, 'VOLL', 67, 294, 11, '#fff', 2.5); }
     if (auto) { // fertige Döner stauen sich vor der Kasse
-      const lanes = g.desk + 1, w = 160 / lanes; for (let i = 0; i < lanes; i++) { rr(c, 142 + i * w, 252, w - 6, 40, 7, '#a8572a', 2.5); rr(c, 146 + i * w, 256, w - 14, 30, 4, '#c98a4a', 0);
-        const f = g.work[BELEG], busy = f < 0.98 || g.meat >= 1; if (busy) { c.globalAlpha = 0.5 + f * 0.5; A.doner(c, 142 + (i + 0.5) * w - 3, 276, lanes > 2 ? 0.4 : 0.52, tier, f > 0.45 ? [0, 3, 1].slice(0, 1 + Math.floor((f - 0.45) * 5)) : null, f > 0.2); c.globalAlpha = 1; } }
+      const lanes = e.lanes(BELEG), w = 160 / lanes; for (let i = 0; i < lanes; i++) { rr(c, 142 + i * w, 252, w - 6, 40, 7, '#a8572a', 2.5); rr(c, 146 + i * w, 256, w - 14, 30, 4, '#c98a4a', 0);
+        const f = g.work[BELEG], busy = f < 0.98 || g.meat >= 1; if (busy) { c.globalAlpha = 0.5 + f * 0.5; A.doner(c, 142 + (i + 0.5) * w - 3, 276, lanes > 4 ? 0.32 : lanes > 2 ? 0.4 : 0.52, tier, f > 0.45 ? [0, 3, 1].slice(0, 1 + Math.floor((f - 0.45) * 5)) : null, f > 0.2); c.globalAlpha = 1; } }
       g.ready.forEach((_, i) => { A.doner(c, 148 + ((i + 0.5) * 156) / e.readyCap, 243 - (i % 2) * 4, 0.34, tier, [0, 3]); });
       this.register(); return;
     }

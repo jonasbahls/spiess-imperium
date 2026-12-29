@@ -18,11 +18,13 @@ export function check(raw: any): Game {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) throw new Error('Unbekanntes Format');
   const base = newGame(); base.duel.next = 60; // älterer Stand: das erste Duell kommt bald
   const g = { ...base, ...raw, stats: { ...base.stats, ...raw.stats }, kalle: { ...base.kalle, ...raw.kalle }, coins: { ...base.coins, ...raw.coins }, gold: { ...base.gold, ...raw.gold }, job: { ...base.job, ...raw.job }, chef: { ...base.chef, ...raw.chef }, duel: { ...base.duel, ...raw.duel } } as Game;
+  // Vor Version 1.6 waren die Stufen doppelt (Schale) und viermal (Theke) so groß: gleiche Leistung in kleinen Stufen.
+  if (raw.fine === undefined) { g.tray *= 2; g.desk *= 4; g.fine = true; }
   // Stände vor Version 1.3 bekommen Erfahrung und Große Eröffnung nachträglich.
   if (raw.openLeft === undefined && g.shop > 0 && !g.finished && Array.isArray(g.train) && Array.isArray(g.old)) { g.train = g.train.map((x, i) => (i < g.hired ? Math.max(x, OLD_TRAIN[g.shop]?.[i] ?? 0) : x)); g.openLeft = OPENING.seconds; if (g.old.length) g.money += (g.old[g.old.length - 1] / OLD_SHOP) * OPENING.cash; }
   const s = g.stats, ok = num(g.money) && int(g.shop, 0, BALANCE.shops.length - 1) && int(g.level, 1, 2000) && int(g.tool, 0, BALANCE.tools.length - 1)
     && BALANCE.tools[g.tool].shop <= g.shop && int(g.hired, 0, 3) && nums(g.train, 3, x => int(x, 0, 2000)) && int(g.manager, 0, BALANCE.managerCost.length)
-    && int(g.tray, 0, BALANCE.trayMax) && int(g.desk, 0, BALANCE.deskMax) && int(g.beef, 0, BALANCE.beef.length - 1) && BALANCE.beef[g.beef].shop <= g.shop
+    && int(g.tray, 0, 40) && int(g.desk, 0, 40) && int(g.beef, 0, BALANCE.beef.length - 1) && BALANCE.beef[g.beef].shop <= g.shop
     && nums(g.old, g.shop, x => num(x)) && num(g.last) && num(g.meat) && num(g.ema) && int(g.nextId, 0, 1e15) && nums(g.work, 3, x => num(x, 0, 1))
     && Array.isArray(g.awards) && g.awards.every(a => typeof a === 'string') && Array.isArray(g.hints) && g.hints.every(a => typeof a === 'string')
     && (g.bread === null || order(g.bread)) && Array.isArray(g.queue) && g.queue.length <= 20 && g.queue.every(q => q && num(q.id) && num(q.look) && num(q.wait) && order(q.order))
@@ -34,7 +36,7 @@ export function check(raw: any): Game {
     && JOBS.includes(g.job.k) && num(g.job.n, 1) && num(g.job.have)
     && [s.time, s.sold, s.taps, s.bestTip, s.earned, s.offline, s.perfect, s.ads, s.rages, s.golds, s.chefs, s.jobs].every(x => num(x)) && Array.isArray(s.shopTime) && s.shopTime.every(x => num(x));
   if (!ok) throw new Error('Ungültige Werte');
-  g.finished = !!g.finished; g.sound = !!g.sound;
+  g.finished = !!g.finished; g.sound = !!g.sound; g.fine = true;
   return g;
 }
 

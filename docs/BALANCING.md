@@ -18,13 +18,13 @@ Erzeugt mit `npm run sim`. Alle Tabellen rechnen mit den heutigen Spielertypen: 
 | Gemütlich | 41 min | 75 min | 73 min | **3:09 h** | 3:13 h | 3:14 h |
 | Planlos | 39 min | 110 min | 106 min | **4:15 h** | 4:21 h | 4:23 h |
 
-## Jetzt: Version 1.5 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
+## Jetzt: Version 1.6 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 | Spielertyp | Laden 1 | Laden 2 | Laden 3 | Gesamt | mit Kalle, gekontert | mit Kalle, nie gekontert |
 |---|---|---|---|---|---|---|
-| Ideal | 20 min | 53 min | 94 min | **2:47 h** | 2:51 h | 2:52 h |
-| Normal | 24 min | 54 min | 89 min | **2:46 h** | 2:50 h | 2:51 h |
-| Gemütlich | 28 min | 61 min | 92 min | **3:01 h** | 3:05 h | 3:06 h |
-| Planlos | 29 min | 86 min | 139 min | **4:13 h** | 4:19 h | 4:21 h |
+| Ideal | 22 min | 55 min | 88 min | **2:46 h** | 2:50 h | 2:51 h |
+| Normal | 26 min | 57 min | 82 min | **2:45 h** | 2:49 h | 2:50 h |
+| Gemütlich | 30 min | 63 min | 86 min | **2:59 h** | 3:03 h | 3:04 h |
+| Planlos | 31 min | 93 min | 137 min | **4:21 h** | 4:27 h | 4:29 h |
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
 | Vorgabe | Soll | Plan | Version 1.0 | jetzt |
@@ -34,7 +34,7 @@ Erzeugt mit `npm run sim`. Alle Tabellen rechnen mit den heutigen Spielertypen: 
 | Kassierer | 3 ± 1,5 min | 6,9 min | 8,2 min | 2,9 min |
 | Beleger | 6,5 ± 2 min | 15,8 min | 16,8 min | 6,3 min |
 | Schneider | 12 ± 3 min | 27,9 min | 29,7 min | 11,2 min |
-| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 5,2 min |
+| Längste Zeit ohne Kauf | etwa 5 min | 5,5 min | 5,0 min | 4,0 min |
 | Werkzeuge vor dem Ende | 10 von 10 | 10 von 10 | 10 von 10 | 10 von 10 |
 
 ## Geänderte Werte
@@ -55,26 +55,27 @@ Kosten und Ziele. Die neuen Verbesserungen bringen viel Geld, deshalb sind vor a
 | Schneider einstellen | 1.800 € | 2.000 € | 540 € |
 | Laden 1: Startkosten Training | 36 € | 40 € | 210 € |
 | Laden 1: Ziel | 10.000 € | 14.000 € | 350.000 € |
-| Laden 2: Startkosten Preis-Stufe | 54 € | 65 € | 690 € |
-| Laden 2: Startkosten Training | 325 € | 900 € | 24.000 € |
+| Laden 2: Startkosten Preis-Stufe | 54 € | 65 € | 520 € |
+| Laden 2: Startkosten Training | 325 € | 900 € | 29.000 € |
 | Laden 2: Ziel | 7.000.000 € | 5.300.000 € | 72.000.000 € |
-| Laden 3: Startkosten Preis-Stufe | 950 € | 1.500 € | 6.800 € |
-| Laden 3: Startkosten Training | 5.700 € | 4.700 € | 800.000 € |
+| Laden 3: Startkosten Preis-Stufe | 950 € | 1.500 € | 5.100 € |
+| Laden 3: Startkosten Training | 5.700 € | 4.700 € | 950.000 € |
 | Laden 3: Ziel | 950.000.000 € | 860.000.000 € | 32.000.000.000 € |
 
 ## Neue Verbesserungen
 - **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. Tiefkühl-Spieß 55 € (ab Laden 1), Frisches Hähnchen 320 € (ab Laden 1), Kalb vom Metzger 6.000 € (ab Laden 2), Bio-Weiderind 18.000.000 € (ab Laden 2), Dry-Aged-Rind 1.200.000.000 € (ab Laden 3), Wagyu-Spieß 4.000.000.000 € (ab Laden 3).
-- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr, und der Schneider schneidet pro Durchgang eine halbe Portion mehr. Startet in jedem Laden neu.
-- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer pro Durchgang einen Döner mehr, wirklich gleichzeitig. Startet in jedem Laden neu.
+- **Fleischschale:** ab dem Kassierer, je Stufe 1 Platz mehr, und der Schneider schneidet pro Durchgang eine Viertelportion mehr. Startet in jedem Laden neu.
+- **Theke:** ab dem Beleger, je Stufe schaffen Beleger und Kassierer ein Viertel der Grundleistung mehr. Alle 4 Stufen kommt ein Brett dazu, auf dem wirklich gleichzeitig ein weiterer Döner entsteht.
+- **Stufen:** 8, 16, 20 in Laden 1, 2 und 3, für Schale und Theke gleich. Startet in jedem Laden neu.
 
 | Ausbau | Kosten je Stufe |
 |---|---|
-| Fleischschale, Laden 1 | 690 €, 1.725 €, 4.313 €, 10.781 €, 26.953 €, 67.383 € |
-| Theke, Laden 1 | 1.800 €, 10.800 €, 64.800 € |
-| Fleischschale, Laden 2 | 1.500 €, 3.750 €, 9.375 €, 23.438 €, 58.594 €, 146.484 € |
-| Theke, Laden 2 | 2.300 €, 13.800 €, 82.800 € |
-| Fleischschale, Laden 3 | 9.000.000 €, 22.500.000 €, 56.250.000 €, 140.625.000 €, 351.562.500 €, 878.906.250 € |
-| Theke, Laden 3 | 190.000 €, 1.140.000 €, 6.840.000 € |
+| Fleischschale, Laden 1 | 500 €, 1.000 €, 2.000 €, 4.000 €, 8.000 €, 16.000 €, 32.000 €, 64.000 € |
+| Theke, Laden 1 | 750 €, 1.500 €, 3.000 €, 6.000 €, 12.000 €, 24.000 €, 48.000 €, 96.000 € |
+| Fleischschale, Laden 2 | 500 €, 1.000 €, 2.000 €, 4.000 €, 8.000 €, 16.000 €, 32.000 €, 64.000 €, 128.000 €, 256.000 €, 512.000 €, 1.024.000 €, 2.048.000 €, 4.096.000 €, 8.192.000 €, 16.384.000 € |
+| Theke, Laden 2 | 600 €, 1.200 €, 2.400 €, 4.800 €, 9.600 €, 19.200 €, 38.400 €, 76.800 €, 153.600 €, 307.200 €, 614.400 €, 1.228.800 €, 2.457.600 €, 4.915.200 €, 9.830.400 €, 19.660.800 € |
+| Fleischschale, Laden 3 | 50.000 €, 100.000 €, 200.000 €, 400.000 €, 800.000 €, 1.600.000 €, 3.200.000 €, 6.400.000 €, 12.800.000 €, 25.600.000 €, 51.200.000 €, 102.400.000 €, 204.800.000 €, 409.600.000 €, 819.200.000 €, 1.638.400.000 €, 3.276.800.000 €, 6.553.600.000 €, 13.107.200.000 €, 26.214.400.000 € |
+| Theke, Laden 3 | 45.000 €, 90.000 €, 180.000 €, 360.000 €, 720.000 €, 1.440.000 €, 2.880.000 €, 5.760.000 €, 11.520.000 €, 23.040.000 €, 46.080.000 €, 92.160.000 €, 184.320.000 €, 368.640.000 €, 737.280.000 €, 1.474.560.000 €, 2.949.120.000 €, 5.898.240.000 €, 11.796.480.000 €, 23.592.960.000 € |
 
 ## Umzug
 Das Personal behält die Hälfte seiner Trainingsstufen (aufgerundet). Dazu gibt es Startgeld (20 Sekunden der bisherigen eigenen Einnahmen) und eine Große Eröffnung: 3 Minuten zählen alle Verkäufe 2-fach.
@@ -87,42 +88,42 @@ Das Personal behält die Hälfte seiner Trainingsstufen (aufgerundet). Dazu gibt
 - **Chef-Bestellungen:** ab dem Beleger, je 5 Sekunden Einnahmen, mit Serie bis zum 3-Fachen.
 
 ## Offline
-Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: 2:50 h.
+Spieler „Normal“ mit drei Sitzungen am Tag, Pausen 4,5, 6,5 und 11,5 Stunden, mit Kalle. Zum Vergleich ohne Offline: 2:49 h.
 
 | Sitzungen | Filialleiter gekauft | aktive Spielzeit | Ersparnis | Dauer |
 |---|---|---|---|---|
-| 3 × 15 min | nein | 1:45 h | 38 % | 2,1 Tage |
+| 3 × 15 min | nein | 1:30 h | 47 % | 1,9 Tage |
 | 3 × 15 min | ja | 1:30 h | 47 % | 1,9 Tage |
-| 3 × 30 min | nein | 2:20 h | 18 % | 1,2 Tage |
-| 3 × 30 min | ja | 1:50 h | 36 % | 1,0 Tage |
-| 3 × 45 min | nein | 2:15 h | 21 % | 1,0 Tage |
-| 3 × 45 min | ja | 2:15 h | 21 % | 1,0 Tage |
+| 3 × 30 min | nein | 2:13 h | 21 % | 1,2 Tage |
+| 3 × 30 min | ja | 1:56 h | 31 % | 1,0 Tage |
+| 3 × 45 min | nein | 2:15 h | 20 % | 1,0 Tage |
+| 3 × 45 min | ja | 2:02 h | 28 % | 0,5 Tage |
 
 Je kürzer die Sitzungen, desto mehr spart Offline, weil auf jede Spielminute mehr Pause kommt.
 
 ## Wofür das Geld ausgegeben wird (Normal)
 | Art | Käufe | Anteil Laden 1 | Laden 2 | Laden 3 |
 |---|---|---|---|---|
-| Preis | 159 | 28 % | 32 % | 43 % |
-| Werkzeug | 9 | 3 % | 15 % | 9 % |
+| Preis | 159 | 25 % | 25 % | 30 % |
+| Werkzeug | 9 | 3 % | 16 % | 8 % |
 | Fleisch | 6 | 0 % | 11 % | 8 % |
-| Theke | 8 | 4 % | 0 % | 0 % |
-| Schale | 14 | 5 % | 0 % | 0 % |
-| Training Kassierer | 33 | 11 % | 12 % | 12 % |
-| Training Beleger | 37 | 24 % | 28 % | 27 % |
-| Training Schneider | 24 | 24 % | 2 % | 0 % |
+| Theke | 38 | 12 % | 12 % | 9 % |
+| Schale | 29 | 8 % | 1 % | 0 % |
+| Training Kassierer | 33 | 9 % | 10 % | 14 % |
+| Training Beleger | 37 | 21 % | 23 % | 31 % |
+| Training Schneider | 24 | 21 % | 2 % | 1 % |
 
 | Werkzeug | gekauft nach | Einnahmen direkt danach |
 |---|---|---|
 | Buttermesser | 0 min | +24 % |
 | Stumpfes Küchenmesser | 7 min | +19 % |
 | Brotmesser | 11 min | +24 % |
-| Scharfes Dönermesser | 17 min | +21 % |
-| Damaszener-Säbel | 25 min | +15 % |
-| Elektromesser | 52 min | +17 % |
-| Turbo-Kettensäge | 71 min | +15 % |
-| Laserschneider | 134 min | +16 % |
-| Plasma-Schwert | 147 min | +15 % |
+| Scharfes Dönermesser | 18 min | +21 % |
+| Damaszener-Säbel | 28 min | +18 % |
+| Elektromesser | 71 min | +17 % |
+| Turbo-Kettensäge | 77 min | +16 % |
+| Laserschneider | 138 min | +15 % |
+| Plasma-Schwert | 149 min | +15 % |
 
 ## Start in jedem Laden (Normal)
 | | erster Kauf | zehnter Kauf |
@@ -136,15 +137,15 @@ Ein Bot spielt das fertige Spielmodul mit einzelnen Handgriffen vom ersten Döne
 
 | Spielertyp | Simulation mit Kalle | echtes Spiel | verkaufte Döner | Duelle gewonnen |
 |---|---|---|---|---|
-| Ideal | 2:51 h | 3:01 h | 44.340 | 13 von 26 |
-| Normal | 2:50 h | 2:53 h | 49.279 | 13 von 25 |
-| Gemütlich | 3:05 h | 3:07 h | 53.910 | 14 von 27 |
-| Planlos | 4:19 h | 4:20 h | 74.182 | 20 von 37 |
+| Ideal | 2:50 h | 2:58 h | 41.883 | 14 von 25 |
+| Normal | 2:49 h | 2:49 h | 44.902 | 13 von 24 |
+| Gemütlich | 3:03 h | 3:06 h | 49.066 | 15 von 28 |
+| Planlos | 4:27 h | 4:26 h | 70.700 | 19 von 37 |
 
 ## Annahmen der Simulation
 - Freie Stationen macht der Spieler ganz. An einer besetzten Station zählt jeder Handgriff 0,33-fach.
 - „Das Lohnendste“ ist die kleinste Summe aus Wartezeit und Amortisation. Die Stufen bis zur nächsten Preis-Verdopplung zählen dabei auch als Paket, weil das Spiel sie anzeigt.
 - Rausch, Goldener Döner, Aufträge und Chef-Bestellungen zählen in der Simulation als mittlerer Zuschlag. Die Gegenprobe mit dem Bot spielt sie einzeln.
 - Personal wird eingestellt, sobald Person und Einarbeitung höchstens 150 Sekunden Einnahmen kosten. Direkt nach dem Einstellen von Beleger und Schneider sinken die Einnahmen, bis sie eingearbeitet sind.
-- Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis 20 Minuten).
+- Ein Kauf gilt als sinnvoll, wenn bis zum Ladenziel mindestens ein Drittel des Preises zurückkommt. Der Typ „Ideal“ verlangt den vollen Preis und spart deshalb am Ende jedes Ladens länger (bis 13 Minuten).
 - „Planlos“ kauft immer das Billigste, spart aber auf das Ladenziel, sobald es in 5 Minuten erreichbar ist.

@@ -127,7 +127,7 @@ export function App() {
     <section class="panel">
       <nav>{([['upgrades', 'Upgrades'], ['staff', 'Personal'], ['shop', 'Laden'], ['awards', 'Erfolge']] as [Tab, string][]).map(([k, n]) => <button key={k} class={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{n}{ready[k] && <i />}</button>)}</nav>
       <div class="list" key={tab}>
-        {tab === 'upgrades' && <Upgrades e={e} buyLevel={buyLevel} beef={() => buy(e.buyBeef(), () => toast(`beef${g.beef}` as IconName, e.b.beef[g.beef].name, 'Besseres Fleisch: Döner-Preis +20 %'))} tray={() => buy(e.buyTray(), () => toast('tray', 'Größere Fleischschale', `Jetzt passen ${e.meatCap} Portionen hinein`))} desk={() => buy(e.buyDesk(), () => toast('desk', 'Größere Theke', `Beleger und Kassierer machen jetzt ${g.desk + 1} Döner gleichzeitig`))} buyTool={() => buy(e.buyTool(), () => toast(`tool${g.tool}` as IconName, e.b.tools[g.tool].name, 'Sauberer Schnitt: Döner-Preis +15 %'))} />}
+        {tab === 'upgrades' && <Upgrades e={e} buyLevel={buyLevel} beef={() => buy(e.buyBeef(), () => toast(`beef${g.beef}` as IconName, e.b.beef[g.beef].name, 'Besseres Fleisch: Döner-Preis +20 %'))} tray={() => buy(e.buyTray(), () => toast('tray', 'Größere Fleischschale', `Jetzt passen ${e.meatCap} Portionen hinein`))} desk={() => buy(e.buyDesk(), () => toast('desk', 'Größere Theke', g.desk % (1 / B.STEP_GAIN) ? 'Beleger und Kassierer sind schneller' : `Neues Brett: jetzt ${e.lanes(B.BELEG)} Döner gleichzeitig`))} buyTool={() => buy(e.buyTool(), () => toast(`tool${g.tool}` as IconName, e.b.tools[g.tool].name, 'Sauberer Schnitt: Döner-Preis +15 %'))} />}
         {tab === 'staff' && <Staff e={e} hire={hire} train={i => buy(e.buyTrain(i))} manager={() => buy(e.buyManager())} />}
         {tab === 'shop' && <ShopTab e={e} ok={rt.ok} open={k => setDlg({ k })} sound={() => { g.sound = !g.sound; setSound(g.sound); unlock(); rt.save(); refresh(); }} secret={() => { if (++taps.current >= 7) { if (rt.test) setTestOpen(true); else { rt.save(); Save.save(store, g, Save.TEST_KEY); location.search = '?test'; } } }} />}
         {tab === 'awards' && <><p class="info">{g.awards.length} von {AWARDS.length} Erfolgen</p><div class="awards">{AWARDS.map(a => { const has = g.awards.includes(a.id); return <div key={a.id} class={has ? 'has' : ''}><img src={icon(has ? (a.icon as IconName) : 'lock')} alt="" /><p><b>{a.name}</b>{a.text}</p></div>; })}</div></>}
@@ -149,7 +149,7 @@ function Card(p: { img: IconName; title: string; tag?: string; hot?: boolean; ch
 }
 const part = (x: number) => x.toLocaleString('de-DE');
 function Upgrades({ e, buyLevel, buyTool, beef, tray, desk }: { e: Engine } & Record<'buyLevel' | 'buyTool' | 'beef' | 'tray' | 'desk', () => void>) {
-  const g = e.g, next = e.b.tools[g.tool + 1], now = e.b.tools[g.tool], t = tierOf(g.level), left = 10 - (g.level % 10), up = B.unitPrice(e.b, g.shop, g.level + 1, g.tool, g.beef), taps = (x: number) => x.toLocaleString('de-DE'), meat = e.b.beef[g.beef + 1], can = (x: number) => g.money >= x;
+  const g = e.g, next = e.b.tools[g.tool + 1], now = e.b.tools[g.tool], t = tierOf(g.level), left = 10 - (g.level % 10), up = B.unitPrice(e.b, g.shop, g.level + 1, g.tool, g.beef), taps = (x: number) => x.toLocaleString('de-DE'), meat = e.b.beef[g.beef + 1], max = B.maxSteps(e.b, g.shop), boards = e.lanes(B.BELEG), rest = 1 / B.STEP_GAIN - (g.desk % (1 / B.STEP_GAIN)), can = (x: number) => g.money >= x;
   return <>
     <Card img={`tier${t}`} title={TIERS[t].name} tag={`Stufe ${g.level}`} price={e.levelCost} label="Verbessern" can={g.money >= e.levelCost} buy={buyLevel} bar={(g.level % 10) / 10}>
       {euro(e.price)} → <strong>{euro(up)}</strong> · {left === 1 ? 'nächste Stufe: Preis × 2!' : `noch ${left} Stufen bis × 2`}</Card>
@@ -160,9 +160,9 @@ function Upgrades({ e, buyLevel, buyTool, beef, tray, desk }: { e: Engine } & Re
       : <Card img="lock" title={meat.name} tag="Fleisch">Gibt es erst im Laden „{e.b.shops[meat.shop].name}“.</Card>
       : <Card img={`beef${g.beef}` as IconName} title={e.b.beef[g.beef].name} tag="Fleisch">Besseres Fleisch gibt es nirgends.</Card>}
     {g.hired < 1 ? <Card img="lock" title="Größere Fleischschale">Ab dem Kassierer: der Schneider schafft mehr auf einmal.</Card>
-      : <Card img="tray" title="Größere Fleischschale" tag={g.tray < e.b.trayMax ? `Stufe ${g.tray}` : 'Voll ausgebaut'} price={e.trayCost} label="Ausbauen" can={can(e.trayCost)} buy={g.tray < e.b.trayMax ? tray : undefined}>{e.meatCap} {g.tray < e.b.trayMax && <>→ <strong>{e.meatCap + B.TRAY_SLOTS}</strong> </>}Plätze. Schneider: {part(e.lanes(B.SCHNITT))} {g.tray < e.b.trayMax && <>→ <strong>{part(e.lanes(B.SCHNITT) + B.TRAY_BATCH)}</strong> </>}Portionen auf einmal.</Card>}
+      : <Card img="tray" title="Größere Fleischschale" tag={g.tray < max ? `Stufe ${g.tray} von ${max}` : 'Voll ausgebaut'} price={e.trayCost} label="Ausbauen" can={can(e.trayCost)} buy={g.tray < max ? tray : undefined} bar={Math.min(1, g.tray / max)}>{e.meatCap} {g.tray < max && <>→ <strong>{e.meatCap + B.TRAY_SLOTS}</strong> </>}Plätze. Schneider: {part(e.lanes(B.SCHNITT))} {g.tray < max && <>→ <strong>{part(e.lanes(B.SCHNITT) + B.STEP_GAIN)}</strong> </>}Portionen auf einmal.</Card>}
     {g.hired < 2 ? <Card img="lock" title="Größere Theke">Ab dem Beleger: mehrere Döner gleichzeitig.</Card>
-      : <Card img="desk" title="Größere Theke" tag={g.desk < e.b.deskMax ? `Stufe ${g.desk}` : 'Voll ausgebaut'} price={e.deskCost} label="Ausbauen" can={can(e.deskCost)} buy={g.desk < e.b.deskMax ? desk : undefined}>Beleger und Kassierer: {g.desk + 1} {g.desk < e.b.deskMax && <>→ <strong>{g.desk + 2}</strong> </>}Döner gleichzeitig{g.hired === 3 && g.desk < e.b.deskMax && e.slowest === B.SCHNITT && '. Gerade bremst aber der Schneider!'}</Card>}
+      : <Card img="desk" title="Größere Theke" tag={g.desk < max ? `Stufe ${g.desk} von ${max}` : 'Voll ausgebaut'} price={e.deskCost} label="Ausbauen" can={can(e.deskCost)} buy={g.desk < max ? desk : undefined} bar={Math.min(1, g.desk / max)}>{boards} Döner gleichzeitig. {g.desk < max && <>Beleger und Kassierer <strong>+{Math.round((B.STEP_GAIN / B.lanes(B.BELEG, g.desk, 0)) * 100)} %</strong>, {rest === 1 ? <strong>dazu ein neues Brett!</strong> : `noch ${rest} Stufen bis zum neuen Brett`}</>}{g.hired === 3 && g.desk < max && e.slowest === B.SCHNITT && '. Gerade bremst der Schneider!'}</Card>}
     <div class="own">{e.b.tools.map((x, i) => <img key={i} src={icon(`tool${i}` as IconName)} alt={i <= g.tool ? x.name : 'noch nicht gekauft'} class={i > g.tool ? 'no' : i === g.tool ? 'cur' : ''} />)}</div>
   </>;
 }
@@ -188,7 +188,7 @@ function ShopTab({ e, ok, open, sound, secret }: { e: Engine; ok: boolean; open:
     <div class="stats">{([['Spielzeit', duration(s.time)], ['Verkaufte Döner', num(s.sold, false)], ['Tipps', num(s.taps, false)], ['Bestes Trinkgeld', euro(s.bestTip)], ['Beste Serie', num(g.chef.best, false)], ['Duelle gewonnen', `${g.duel.won} von ${g.duel.won + g.duel.lost}`], ['Insgesamt verdient', euro(s.earned)]]).map(([a, b]) => <p key={a}>{a}<b>{b}</b></p>)}</div>
     {!ok && <p class="info warn">Speichern klappt gerade nicht. Sichere deinen Stand mit dem Speicher-Code.</p>}
     <div class="row"><button onClick={sound} aria-pressed={g.sound}>Ton: {g.sound ? 'an' : 'aus'}</button><button onClick={() => open('code')}>Speicher-Code</button><button class="danger" onClick={() => open('reset1')}>Zurücksetzen</button></div>
-    <p class="info" onClick={secret}>Spieß Imperium, Version 1.5</p>
+    <p class="info" onClick={secret}>Spieß Imperium, Version 1.6</p>
   </>;
 }
 function Dialogs({ dlg, set, rt, move, refresh }: { dlg: Dialog; set: (d: Dialog | null) => void; rt: Runtime; move: () => void; refresh: () => void }) {

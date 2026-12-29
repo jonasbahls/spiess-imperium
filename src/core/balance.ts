@@ -7,14 +7,16 @@ export type Shop = { name: string; base: number; price0: number; train0: number;
 export type Beef = { name: string; cost: number; shop: number };
 export type Balance = {
   /** Fleischsorten; Eintrag 0 ist die Startsorte. */
-  beef: Beef[]; trayMax: number; deskMax: number;
+  beef: Beef[];
+  /** Stufen von Fleischschale und Theke je Laden, leer = gibt es nicht. */
+  steps: number[];
   tools: Tool[]; shops: Shop[]; hire: number[]; managerCost: number[];
   offline: { share: number; hours: number; shareStep: number; hoursStep: number };
 };
 
 /** Werte aus dem ursprünglichen Plan, nur noch für den Vergleich vorher/nachher. */
 export const PLAN: Balance = {
-  beef: [{ name: 'Resterampe', cost: 0, shop: 0 }], trayMax: 0, deskMax: 0,
+  beef: [{ name: 'Resterampe', cost: 0, shop: 0 }], steps: [],
   tools: [
     { name: 'Plastikgabel', taps: 10, cost: 0, shop: 0 },
     { name: 'Buttermesser', taps: 8, cost: 7, shop: 0 },
@@ -50,9 +52,9 @@ export const V1: Balance = {
 /** Gültige Werte. */
 const toolCost = [0, 7, 120, 280, 10e3, 20e3, 8.5e6, 17e6, 1.8e9, 4e9];
 const shopCost = [
-  { price0: 6, train0: 210, tray0: 690, desk0: 1800, goal: 350e3 },
-  { price0: 690, train0: 24e3, tray0: 1500, desk0: 2300, goal: 72e6 },
-  { price0: 6800, train0: 800e3, tray0: 9e6, desk0: 190e3, goal: 32e9 },
+  { price0: 6, train0: 210, tray0: 500, desk0: 750, goal: 350e3 },
+  { price0: 520, train0: 29e3, tray0: 500, desk0: 600, goal: 72e6 },
+  { price0: 5100, train0: 9.5e5, tray0: 50e3, desk0: 45e3, goal: 32e9 },
 ];
 export const BALANCE: Balance = {
   ...PLAN,
@@ -68,21 +70,21 @@ export const BALANCE: Balance = {
     { name: 'Dry-Aged-Rind', cost: 1.2e9, shop: 2 },
     { name: 'Wagyu-Spieß', cost: 4e9, shop: 2 },
   ],
-  trayMax: 6, deskMax: 3,
+  steps: [8, 16, 20],
 };
 
 // Stationen: 0 = Kassierer, 1 = Beleger, 2 = Schneider (auch die Reihenfolge der Einstellung)
 export const KASSE = 0, BELEG = 1, SCHNITT = 2;
 export const TRAIN_SPEED = 1.17, TRAIN_COST = 1.5, PRICE_COST = 1.22, TOOL_PRICE = 1.15;
 /** Jede Fleischsorte hebt den Preis um 20 %. Schale und Theke gehören zum Laden und starten in jedem neu. */
-export const BEEF_PRICE = 1.2, TRAY_COST = 2.5, TRAY_SLOTS = 2, DESK_COST = 6;
-/** Jede Schalen-Stufe: so viele Portionen schneidet der Schneider pro Durchgang mehr. */
-export const TRAY_BATCH = 0.5;
+export const BEEF_PRICE = 1.2, TRAY_COST = 2, TRAY_SLOTS = 1, DESK_COST = 2;
+/** Jede Stufe von Schale (Schneider) und Theke (Beleger, Kassierer) bringt so viel der Grundleistung dazu. */
+export const STEP_GAIN = 0.25;
 /** Dönerrausch: Leiste füllt sich mit der Zeit, durch Handgriffe und fehlerfreie Döner. Danach zählt jeder Verkauf dreifach. */
 export const RAGE = { factor: 3, seconds: 15, fillTime: 180, perTap: 1 / 600, perPerfect: 0.04, start: 0.4 };
 /** Umzug: Das Personal behält diesen Anteil seiner Trainingsstufen (aufgerundet). */
 export const KEEP_TRAIN = 0.5;
-export const keepTrain = (b: Balance, train: number[]) => train.map(x => (b.trayMax ? Math.ceil(x * KEEP_TRAIN) : 0));
+export const keepTrain = (b: Balance, train: number[]) => train.map(x => (b.steps.length ? Math.ceil(x * KEEP_TRAIN) : 0));
 /** Große Eröffnung: direkt nach dem Umzug zählen alle Verkäufe mehr, dazu Startgeld (cash = Sekunden der bisherigen eigenen Einnahmen). */
 export const OPENING = { factor: 2, seconds: 180, cash: 20 };
 /** Goldener Döner: Pause zwischen zwei Döner, Sichtbarkeit, Belohnungen (Anteil, Sekunden Einnahmen oder Dauer). */
@@ -116,14 +118,17 @@ export const unitPrice = (b: Balance, shop: number, level: number, tool: number,
   b.shops[shop].base * (1 + 0.1 * (level - 1)) * 2 ** Math.floor(level / 10) * TOOL_PRICE ** tool * BEEF_PRICE ** beef;
 export const priceCost = (b: Balance, shop: number, level: number) => b.shops[shop].price0 * PRICE_COST ** (level - 1);
 export const trainCost = (b: Balance, shop: number, step: number) => b.shops[shop].train0 * TRAIN_COST ** step;
-export const trayCost = (b: Balance, shop: number, n: number) => (n < b.trayMax ? b.shops[shop].tray0 * TRAY_COST ** n : Infinity);
-export const deskCost = (b: Balance, shop: number, n: number) => (n < b.deskMax ? b.shops[shop].desk0 * DESK_COST ** n : Infinity);
+export const maxSteps = (b: Balance, shop: number) => b.steps[shop] ?? 0;
+export const trayCost = (b: Balance, shop: number, n: number) => (n < maxSteps(b, shop) ? b.shops[shop].tray0 * TRAY_COST ** n : Infinity);
+export const deskCost = (b: Balance, shop: number, n: number) => (n < maxSteps(b, shop) ? b.shops[shop].desk0 * DESK_COST ** n : Infinity);
 export const beefCost = (b: Balance, shop: number, n: number) => { const x = b.beef[n + 1]; return x && x.shop <= shop ? x.cost : Infinity; };
 /** Sekunden pro Döner einer eingestellten Person im Schnitt, mit allen gleichzeitigen Döner. */
 export const staffTime = (b: Balance, who: number, step: number, tool: number, desk = 0, tray = 0) =>
   rawTime(b, who, step, tool) / lanes(who, desk, tray);
-/** Döner (Schneider: Portionen) pro Durchgang. */
-export const lanes = (who: number, desk: number, tray: number) => (who === SCHNITT ? 1 + TRAY_BATCH * tray : 1 + desk);
+/** Leistung durch den Ausbau, 1 = Grundleistung. */
+export const lanes = (who: number, desk: number, tray: number) => 1 + STEP_GAIN * (who === SCHNITT ? tray : desk);
+/** Döner (Schneider: Portionen) pro Durchgang. Theke: ganze Bretter, Zwischenstufen machen die Durchgänge kürzer. */
+export const batch = (who: number, desk: number, tray: number) => (who === SCHNITT ? lanes(who, desk, tray) : Math.floor(lanes(who, desk, tray) + 1e-9));
 /** Dauer eines Durchgangs in Sekunden. */
 export const rawTime = (b: Balance, who: number, step: number, tool: number) =>
   (who === KASSE ? 6 : who === BELEG ? 9 : 12 * b.tools[tool].taps / 5) / TRAIN_SPEED ** step;

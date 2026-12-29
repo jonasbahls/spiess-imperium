@@ -22,7 +22,7 @@ const d = (n: string, a: number, v: number, b: number) => (a !== b || v !== b) &
 PLAN.tools.forEach((t, i) => d(t.name, t.cost, V1.tools[i].cost, BALANCE.tools[i].cost));
 PLAN.hire.forEach((x, i) => d(['Kassierer', 'Beleger', 'Schneider'][i] + ' einstellen', x, V1.hire[i], BALANCE.hire[i]));
 PLAN.shops.forEach((s, i) => { for (const [k, w] of [['price0', 'Startkosten Preis-Stufe'], ['train0', 'Startkosten Training'], ['goal', 'Ziel']] as const) d(`Laden ${i + 1}: ${w}`, s[k], V1.shops[i][k], BALANCE.shops[i][k]); });
-const extra = BALANCE.shops.flatMap((s, i) => [['Fleischschale', B.TRAY_COST, s.tray0, BALANCE.trayMax], ['Theke', B.DESK_COST, s.desk0, BALANCE.deskMax]].map(([n, f, c, m]) => `| ${n}, Laden ${i + 1} | ${Array.from({ length: +m }, (_, k) => de(Math.round(+c * (+f) ** k)) + ' €').join(', ')} |`));
+const extra = BALANCE.shops.flatMap((s, i) => [['Fleischschale', B.TRAY_COST, s.tray0, BALANCE.steps[i]], ['Theke', B.DESK_COST, s.desk0, BALANCE.steps[i]]].map(([n, f, c, m]) => `| ${n}, Laden ${i + 1} | ${Array.from({ length: +m }, (_, k) => de(Math.round(+c * (+f) ** k)) + ' €').join(', ')} |`));
 
 const base = simulate(BALANCE, N, { kalle: true, react: 5 }).total;
 const off = [15, 30, 45].flatMap(play => [false, true].map(manager => {
@@ -49,7 +49,7 @@ ${table(PLAN)}
 ## Version 1.0
 ${table(V1)}
 
-## Jetzt: Version 1.5 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
+## Jetzt: Version 1.6 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
@@ -66,8 +66,9 @@ ${diff.join('\n')}
 
 ## Neue Verbesserungen
 - **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. ${BALANCE.beef.slice(1).map(x => `${x.name} ${de(x.cost)} € (ab Laden ${x.shop + 1})`).join(', ')}.
-- **Fleischschale:** ab dem Kassierer, je Stufe 2 Plätze mehr, und der Schneider schneidet pro Durchgang eine halbe Portion mehr. Startet in jedem Laden neu.
-- **Theke:** ab dem Beleger, je Stufe machen Beleger und Kassierer pro Durchgang einen Döner mehr, wirklich gleichzeitig. Startet in jedem Laden neu.
+- **Fleischschale:** ab dem Kassierer, je Stufe 1 Platz mehr, und der Schneider schneidet pro Durchgang eine Viertelportion mehr. Startet in jedem Laden neu.
+- **Theke:** ab dem Beleger, je Stufe schaffen Beleger und Kassierer ein Viertel der Grundleistung mehr. Alle 4 Stufen kommt ein Brett dazu, auf dem wirklich gleichzeitig ein weiterer Döner entsteht.
+- **Stufen:** ${BALANCE.steps.join(', ')} in Laden 1, 2 und 3, für Schale und Theke gleich. Startet in jedem Laden neu.
 
 | Ausbau | Kosten je Stufe |
 |---|---|

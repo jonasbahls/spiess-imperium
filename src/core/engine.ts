@@ -28,6 +28,8 @@ export type Game = {
   /** Chef-Bestellung: Zutaten der Reihe nach, at = nächste, streak = Serie */
   chef: Chef;
   duel: DuelState;
+  /** Kleine Ausbaustufen seit Version 1.6 */
+  fine: boolean;
 };
 export type Event =
   | { t: 'sale'; value: number; tip: number; wrong: boolean; auto: boolean }
@@ -57,7 +59,7 @@ export const newGame = (now = Date.now()): Game => ({
   kalle: { next: B.KALLE.every, left: 0, act: 0 }, hints: [],
   rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, openLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
   chef: { id: 0, look: 0, seq: [], at: 0, left: 0, next: B.CHEF.first, streak: 0, best: 0 },
-  duel: { next: B.DUEL.min, ready: false, pace: B.DUEL.pace, won: 0, lost: 0 },
+  duel: { next: B.DUEL.min, ready: false, pace: B.DUEL.pace, won: 0, lost: 0 }, fine: true,
 });
 
 const EMA = 45, STEP = 0.05;
@@ -76,8 +78,8 @@ export class Engine {
   get oldIncome() { return this.g.old.reduce((a, x) => a + x, 0); }
   staffTime(i: number, extra = 0) { return B.staffTime(this.b, i, this.g.train[i] + extra, this.g.tool, this.g.desk, this.g.tray); }
   /** Dauer eines Durchgangs und Döner pro Durchgang. */
-  rawTime(i: number, extra = 0) { return B.rawTime(this.b, i, this.g.train[i] + extra, this.g.tool); }
-  lanes(i: number) { return B.lanes(i, this.g.desk, this.g.tray); }
+  rawTime(i: number, extra = 0) { return this.staffTime(i, extra) * this.lanes(i); }
+  lanes(i: number) { return B.batch(i, this.g.desk, this.g.tray); }
   /** Faktor auf Verkäufe durch Rausch und Happy Hour. */
   get boost() { return (this.g.rageLeft > 0 ? B.RAGE.factor : 1) * (this.g.happyLeft > 0 ? B.GOLD.happy.factor : 1) * (this.g.openLeft > 0 ? B.OPENING.factor : 1); }
   /** Eigene Einnahmen/s ohne Mithelfen, nur wenn alle drei Leute da sind. */
@@ -92,7 +94,7 @@ export class Engine {
   }
   get kalleOn() { return this.g.kalle.left > 0; }
   get meatCap() { return [3, 5, 8][Math.min(2, this.g.shop)] + B.TRAY_SLOTS * this.g.tray; }
-  get readyCap() { return 5 + this.g.shop + 2 * this.g.desk; }
+  get readyCap() { return 5 + this.g.shop + Math.floor(this.g.desk / 2); }
   get toppings() { return toppingsFor(this.g.shop); }
 
   // ---- Ablauf

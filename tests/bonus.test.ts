@@ -6,15 +6,15 @@ const make = (o = {}) => { let x = 11; return new Engine(Object.assign(newGame(0
 const run = (e: Engine, s: number) => { for (let i = 0; i < s / 0.05; i++) e.tick(0.05); };
 
 test('Theke: Beleger macht wirklich mehrere Döner auf einmal', () => {
-  const e = make({ hired: 2, desk: 1, meat: 3 }); e.g.kalle.next = 1e9; e.g.work[KASSE] = -1e9;
+  const e = make({ hired: 2, desk: 4, meat: 3 }); e.g.kalle.next = 1e9; e.g.work[KASSE] = -1e9;
   const t = e.rawTime(BELEG); run(e, t - 0.2); expect(e.g.ready.length).toBe(0); run(e, 0.4); expect(e.g.ready.length).toBe(2);
 });
 test('Schale: Schneider schneidet mehr Portionen auf einmal', () => {
-  const e = make({ hired: 3, tray: 2, meat: 0 }); e.g.work[BELEG] = -1e9;
+  const e = make({ hired: 3, tray: 4, meat: 0 }); e.g.work[BELEG] = -1e9;
   const t = e.rawTime(SCHNITT); run(e, t - 0.2); expect(e.g.meat).toBe(0); run(e, 0.4); expect(e.g.meat).toBe(2);
 });
 test('Voll ausgebaut wachsen alle drei Stationen gleich', () => {
-  const e = make({ hired: 3, tray: 6, desk: 3 }); expect([0, 1, 2].map(i => e.lanes(i))).toEqual([4, 4, 4]);
+  const e = make({ hired: 3, tray: 12, desk: 12 }); expect([0, 1, 2].map(i => e.lanes(i))).toEqual([4, 4, 4]);
 });
 test('Dönerrausch zählt dreifach, endet und geht nur mit voller Leiste', () => {
   const e = make(); expect(e.startRage()).toBe(false); e.g.rage = 1; expect(e.startRage()).toBe(true); expect(e.boost).toBe(RAGE.factor); expect(e.startRage()).toBe(false);
