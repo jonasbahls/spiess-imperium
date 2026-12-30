@@ -11,7 +11,7 @@ export class Bot {
 
   private state(): State {
     const g = this.e.g;
-    return { shop: g.shop, money: g.money, level: g.level, tool: g.tool, hired: g.hired, train: g.train, manager: g.manager, tray: g.tray, desk: g.desk, beef: g.beef, old: g.old, duel: g.stats.time >= DUEL.min };
+    return { shop: g.shop, money: g.money, level: g.level, tool: g.tool, hired: g.hired, train: g.train, manager: g.manager, tray: g.tray, desk: g.desk, beef: g.beef, crew: g.crew, old: g.old, duel: g.stats.time >= DUEL.min };
   }
   tick(dt: number) {
     this.shop();
@@ -49,15 +49,15 @@ export class Bot {
     const e = this.e, g = e.g;
     for (let i = 0; i < 30; i++) {
       if (!g.finished && g.money >= e.goalCost) { const n = BALANCE.shops[g.shop].goalName; if (e.buyGoal()) this.log.push({ t: g.stats.time, what: n }); this.key = ''; continue; }
-      const key = [g.shop, g.level, g.tool, g.hired, g.train, g.manager, g.tray, g.desk, g.beef, g.finished].join();
+      const key = [g.shop, g.level, g.tool, g.hired, g.train, g.manager, g.tray, g.desk, g.beef, g.crew, g.finished].join();
       if (key !== this.key) {
         this.key = key; this.target = null;
         const c = g.finished ? null : choose(e.b, this.state(), this.p, this.manager);
         if (c) {
           this.cost = c.saveUp ?? c.cost;
-          const who = ['Training Kassierer', 'Training Beleger', 'Training Schneider'].indexOf(c.kind);
+          const who = ['Kassierer', 'Beleger', 'Schneider'].findIndex(x => c.kind.endsWith(' ' + x));
           this.target = () => {
-            const ok = c.kind === 'Preis' ? e.buyLevel() : c.kind === 'Werkzeug' ? e.buyTool() : c.kind === 'Personal' ? e.hire() : c.kind === 'Schale' ? e.buyTray() : c.kind === 'Theke' ? e.buyDesk() : c.kind === 'Fleisch' ? e.buyBeef() : c.kind === 'Filialleiter' ? e.buyManager() : e.buyTrain(who);
+            const ok = c.kind === 'Preis' ? e.buyLevel() : c.kind === 'Werkzeug' ? e.buyTool() : c.kind === 'Personal' ? e.hire() : c.kind === 'Schale' ? e.buyTray() : c.kind === 'Theke' ? e.buyDesk() : c.kind === 'Fleisch' ? e.buyBeef() : c.kind === 'Filialleiter' ? e.buyManager() : c.kind.startsWith('Kollege') ? e.buyCrew(who) : e.buyTrain(who);
             if (ok) this.log.push({ t: g.stats.time, what: c.what });
             return ok;
           };

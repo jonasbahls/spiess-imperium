@@ -30,6 +30,8 @@ export type Game = {
   duel: DuelState;
   /** Kleine Ausbaustufen seit Version 1.6 */
   fine: boolean;
+  /** Zusätzliche Kollegen je Station, gehören zum Laden */
+  crew: number[];
 };
 export type Event =
   | { t: 'sale'; value: number; tip: number; wrong: boolean; auto: boolean }
@@ -59,7 +61,7 @@ export const newGame = (now = Date.now()): Game => ({
   kalle: { next: B.KALLE.every, left: 0, act: 0 }, hints: [],
   rage: B.RAGE.start, rageLeft: 0, happyLeft: 0, openLeft: 0, gold: { next: B.GOLD.first, left: 0, n: 0 }, job: { k: 'sell', n: 3, have: 0 },
   chef: { id: 0, look: 0, seq: [], at: 0, left: 0, next: B.CHEF.first, streak: 0, best: 0 },
-  duel: { next: B.DUEL.min, ready: false, pace: B.DUEL.pace, won: 0, lost: 0 }, fine: true,
+  duel: { next: B.DUEL.min, ready: false, pace: B.DUEL.pace, won: 0, lost: 0 }, fine: true, crew: [0, 0, 0],
 });
 
 const EMA = 45, STEP = 0.05;
@@ -76,14 +78,14 @@ export class Engine {
   get price() { return B.unitPrice(this.b, this.g.shop, this.g.level, this.g.tool, this.g.beef); }
   get all() { return this.g.hired >= 3; }
   get oldIncome() { return this.g.old.reduce((a, x) => a + x, 0); }
-  staffTime(i: number, extra = 0) { return B.staffTime(this.b, i, this.g.train[i] + extra, this.g.tool, this.g.desk, this.g.tray); }
+  staffTime(i: number, extra = 0) { return B.staffTime(this.b, i, this.g.train[i] + extra, this.g.tool, this.g.desk, this.g.tray, this.g.crew[i]); }
   /** Dauer eines Durchgangs und Döner pro Durchgang. */
   rawTime(i: number, extra = 0) { return this.staffTime(i, extra) * this.lanes(i); }
   lanes(i: number) { return B.batch(i, this.g.desk, this.g.tray); }
   /** Faktor auf Verkäufe durch Rausch und Happy Hour. */
   get boost() { return (this.g.rageLeft > 0 ? B.RAGE.factor : 1) * (this.g.happyLeft > 0 ? B.GOLD.happy.factor : 1) * (this.g.openLeft > 0 ? B.OPENING.factor : 1); }
   /** Eigene Einnahmen/s ohne Mithelfen, nur wenn alle drei Leute da sind. */
-  get autoIncome() { return this.all ? B.autoRate(this.b, this.g.train, this.g.tool, this.g.desk, this.g.tray) * B.staffSale(this.price, this.g.train[BELEG]) : 0; }
+  get autoIncome() { return this.all ? B.autoRate(this.b, this.g.train, this.g.tool, this.g.desk, this.g.tray, this.g.crew) * B.staffSale(this.price, this.g.train[BELEG]) : 0; }
   get ownIncome() { return Math.max(this.autoIncome, this.g.ema); }
   /** Normale Einnahmen pro Sekunde, ohne Kalles Aktion. */
   get income() { return this.ownIncome + this.oldIncome; }
@@ -237,6 +239,8 @@ export class Engine {
   get toolCost() { const t = this.b.tools[this.g.tool + 1]; return t && t.shop <= this.g.shop ? t.cost : Infinity; }
   get levelCost() { return B.priceCost(this.b, this.g.shop, this.g.level); }
   trainCost(i: number) { return B.trainCost(this.b, this.g.shop, this.g.train[i]); }
+  /** Kollegen gibt es, sobald alle drei Stationen besetzt sind. */
+  crewCost(i: number) { return this.all ? B.crewCost(this.b, this.g.shop, this.g.crew[i]) : Infinity; }
   get trayCost() { return this.g.hired > KASSE ? B.trayCost(this.b, this.g.shop, this.g.tray) : Infinity; }
   get deskCost() { return this.g.hired > BELEG ? B.deskCost(this.b, this.g.shop, this.g.desk) : Infinity; }
   get beefCost() { return B.beefCost(this.b, this.g.shop, this.g.beef); }
@@ -246,6 +250,7 @@ export class Engine {
   buyTool() { return this.bought(this.pay(this.toolCost) && !!++this.g.tool); }
   buyLevel() { return this.bought(this.pay(this.levelCost) && !!++this.g.level); }
   buyTrain(i: number) { const ok = i < this.g.hired && this.pay(this.trainCost(i)) && !!++this.g.train[i]; if (ok) this.job('train'); return this.bought(ok); }
+  buyCrew(i: number) { return this.bought(this.pay(this.crewCost(i)) && !!++this.g.crew[i]); }
   buyTray() { return this.bought(this.pay(this.trayCost) && !!++this.g.tray); }
   buyDesk() { return this.bought(this.pay(this.deskCost) && !!++this.g.desk); }
   buyBeef() { return this.bought(this.pay(this.beefCost) && !!++this.g.beef); }
@@ -266,7 +271,7 @@ export class Engine {
     if (g.shop === this.b.shops.length - 1) { g.finished = true; g.kalle.left = 0; }
     else {
       Object.assign(g, {
-        shop: g.shop + 1, money: own * B.OPENING.cash, level: 1, train: B.keepTrain(this.b, g.train), openLeft: B.OPENING.seconds, tray: 0, desk: 0, old: [...g.old, own * B.OLD_SHOP],
+        shop: g.shop + 1, money: own * B.OPENING.cash, level: 1, train: B.keepTrain(this.b, g.train), openLeft: B.OPENING.seconds, tray: 0, desk: 0, crew: [0, 0, 0], old: [...g.old, own * B.OLD_SHOP],
         meat: 0, bread: null, queue: [], ready: [], coins: { value: 0, n: 0 }, work: [0, 0, 0], ema: 0, kalle: { next: B.KALLE.every, left: 0, act: 0 },
       });
       Object.assign(g.chef, { seq: [], next: B.CHEF.first });

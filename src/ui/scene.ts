@@ -230,6 +230,10 @@ export class Scene {
   }
   private staff() {
     const c = this.c, g = this.engine().g, st = (i: number) => ({ ...A.STAFF[i], stars: Math.min(3, Math.floor(g.train[i] / 6)) }), ph = (i: number) => Math.abs(Math.sin(g.work[i] * Math.PI));
+    // Kollegen stehen versetzt dahinter
+    if (g.hired > SCHNITT) for (const [i, x] of [[SCHNITT, 134], [BELEG, 190], [KASSE, 350]]) for (let k = g.crew[i]; k > 0; k--) {
+      const l = A.lookOf(k * 7919 + i * 104729); A.person(c, x + (k % 2 ? 17 : -13), 228 - k * 11, 0.74, { ...A.STAFF[i], skin: l.skin, hair: l.hair }, this.t + k * 1.7 + i);
+    }
     if (g.hired > SCHNITT) { A.person(c, 134, 230, 0.86, st(2), this.t); }
     if (g.hired > BELEG) A.person(c, 190, 230, 0.9, st(1), this.t + 1, ph(1));
     if (g.hired > KASSE) A.person(c, 350, 230, 0.9, st(0), this.t + 2, ph(0));

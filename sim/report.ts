@@ -22,7 +22,7 @@ const d = (n: string, a: number, v: number, b: number) => (a !== b || v !== b) &
 PLAN.tools.forEach((t, i) => d(t.name, t.cost, V1.tools[i].cost, BALANCE.tools[i].cost));
 PLAN.hire.forEach((x, i) => d(['Kassierer', 'Beleger', 'Schneider'][i] + ' einstellen', x, V1.hire[i], BALANCE.hire[i]));
 PLAN.shops.forEach((s, i) => { for (const [k, w] of [['price0', 'Startkosten Preis-Stufe'], ['train0', 'Startkosten Training'], ['goal', 'Ziel']] as const) d(`Laden ${i + 1}: ${w}`, s[k], V1.shops[i][k], BALANCE.shops[i][k]); });
-const extra = BALANCE.shops.flatMap((s, i) => [['Fleischschale', B.TRAY_COST, s.tray0, BALANCE.steps[i]], ['Theke', B.DESK_COST, s.desk0, BALANCE.steps[i]]].map(([n, f, c, m]) => `| ${n}, Laden ${i + 1} | ${Array.from({ length: +m }, (_, k) => de(Math.round(+c * (+f) ** k)) + ' €').join(', ')} |`));
+const extra = BALANCE.shops.flatMap((s, i) => [['Fleischschale', B.TRAY_COST, s.tray0, BALANCE.steps[i]], ['Theke', B.DESK_COST, s.desk0, BALANCE.steps[i]], ['Kollege je Station', B.CREW_COST, s.crew0, BALANCE.crew[i]]].map(([n, f, c, m]) => `| ${n}, Laden ${i + 1} | ${Array.from({ length: +m }, (_, k) => de(Math.round(+c * (+f) ** k)) + ' €').join(', ')} |`));
 
 const base = simulate(BALANCE, N, { kalle: true, react: 5 }).total;
 const off = [15, 30, 45].flatMap(play => [false, true].map(manager => {
@@ -30,7 +30,7 @@ const off = [15, 30, 45].flatMap(play => [false, true].map(manager => {
   const r = simulate(BALANCE, p, { kalle: true, react: 5, useOffline: true, manager });
   return `| 3 × ${play} min | ${manager ? 'ja' : 'nein'} | ${h(r.total)} | ${((1 - r.total / base) * 100).toFixed(0)} % | ${r.days.toFixed(1).replace('.', ',')} Tage |`;
 }));
-const r = simulate(BALANCE, N), kinds = ['Preis', 'Werkzeug', 'Fleisch', 'Theke', 'Schale', 'Training Kassierer', 'Training Beleger', 'Training Schneider'];
+const r = simulate(BALANCE, N), kinds = ['Preis', 'Werkzeug', 'Fleisch', 'Theke', 'Schale', 'Training Kassierer', 'Training Beleger', 'Training Schneider', 'Kollege Kassierer', 'Kollege Beleger', 'Kollege Schneider'];
 const kindRows = kinds.map(k => { const c = r.buys.filter(b => b.kind === k); return `| ${k} | ${c.length} | ${[0, 1, 2].map(s => { const all = r.buys.filter(b => b.shop === s && kinds.includes(b.kind)); return (100 * all.filter(b => b.kind === k).reduce((a, b) => a + b.cost, 0) / all.reduce((a, b) => a + b.cost, 0)).toFixed(0) + ' %'; }).join(' | ')} |`; });
 const tools = r.buys.filter(b => b.kind === 'Werkzeug').map(b => `| ${b.what} | ${min(b.t)} min | +${(b.gain * 100).toFixed(0)} % |`);
 const start = [0, 1, 2].map(s => { const t0 = s ? r.shopEnd[s - 1] : 0, b = r.buys.filter(x => x.shop === s); return `| Laden ${s + 1} | ${(b[0].t - t0).toFixed(0)} s | ${((b[9].t - t0) / 60).toFixed(1).replace('.', ',')} min |`; });
@@ -49,7 +49,7 @@ ${table(PLAN)}
 ## Version 1.0
 ${table(V1)}
 
-## Jetzt: Version 1.6 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
+## Jetzt: Version 1.7 mit Döner-Duell, Halten und Wischen, Rausch, Goldenem Döner, Aufträgen und Chef-Bestellungen
 ${table(BALANCE)}
 
 ## Einzelne Vorgaben (Spieler „Normal“, ohne Kalle)
@@ -68,6 +68,7 @@ ${diff.join('\n')}
 - **Fleisch:** jede Sorte hebt den Preis um 20 % und bleibt beim Ladenwechsel. ${BALANCE.beef.slice(1).map(x => `${x.name} ${de(x.cost)} € (ab Laden ${x.shop + 1})`).join(', ')}.
 - **Fleischschale:** ab dem Kassierer, je Stufe 1 Platz mehr, und der Schneider schneidet pro Durchgang eine Viertelportion mehr. Startet in jedem Laden neu.
 - **Theke:** ab dem Beleger, je Stufe schaffen Beleger und Kassierer ein Viertel der Grundleistung mehr. Alle 4 Stufen kommt ein Brett dazu, auf dem wirklich gleichzeitig ein weiterer Döner entsteht.
+- **Kollegen:** sobald alle drei Stationen besetzt sind, bis zu ${BALANCE.crew.join(', ')} weitere je Station in Laden 1, 2 und 3. Jeder leistet so viel wie der erste. Sie bleiben beim Umzug im alten Laden.
 - **Stufen:** ${BALANCE.steps.join(', ')} in Laden 1, 2 und 3, für Schale und Theke gleich. Startet in jedem Laden neu.
 
 | Ausbau | Kosten je Stufe |

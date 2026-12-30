@@ -73,7 +73,7 @@ test('Personal nur in der richtigen Reihenfolge, Geld wird nie negativ', () => {
 for (const p of PLAYERS) test(`Kompletter Durchlauf im echten Spiel: ${p.name}`, () => {
   const e = make(), bot = new Bot(e, p);
   while (!e.g.finished && e.g.stats.time < 36000) { bot.tick(0.05); e.tick(0.05); e.events.length = 0; }
-  expect(e.g.finished).toBe(true); expect(e.g.stats.time / 3600).toBeGreaterThan(2.75); expect(e.g.stats.time / 3600).toBeLessThan(4.5);
+  expect(e.g.finished).toBe(true); expect(e.g.stats.time / 3600).toBeGreaterThan(1.3); expect(e.g.stats.time / 3600).toBeLessThan(3.2);
   expect(e.g.tool).toBe(B.BALANCE.tools.length - 1); expect(e.g.beef).toBe(B.BALANCE.beef.length - 1); expect(e.g.awards.length).toBe(AWARDS.length);
   const n = e.g.stats.sold; e.tick(60); expect(e.g.stats.sold).toBeGreaterThan(n); expect(e.kalleOn).toBe(false); // endlos weiter
 });

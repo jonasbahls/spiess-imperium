@@ -2,7 +2,7 @@ import * as B from './balance.ts';
 import type { Balance } from './balance.ts';
 
 export type Player = { name: string; tps: number; active: number; cheapest?: boolean; sessions?: { play: number; gaps: number[] } };
-export type State = { shop: number; money: number; level: number; tool: number; hired: number; train: number[]; manager: number; tray: number; desk: number; beef: number; old: number[]; duel?: boolean };
+export type State = { shop: number; money: number; level: number; tool: number; hired: number; train: number[]; manager: number; tray: number; desk: number; beef: number; crew: number[]; old: number[]; duel?: boolean };
 export type Buy = { t: number; what: string; cost: number; shop: number; kind: string; gain: number };
 export type Result = { shopEnd: number[]; total: number; buys: Buy[]; offline: number; end: State; days: number; startRates: number[] };
 
@@ -13,7 +13,7 @@ export type Result = { shopEnd: number[]; total: number; buys: Buy[]; offline: n
 export function rate(b: Balance, s: State, p: Player): number {
   const own = [B.HAND[0], B.HAND[1], b.tools[s.tool].taps / p.tps];
   const st = [0, 1, 2].map(i => i < s.hired
-    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk, s.tray), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
+    ? { base: 1 / B.staffTime(b, i, s.train[i], s.tool, s.desk, s.tray, s.crew[i]), cost: (i === 2 ? own[2] : B.HELP_TAPS[i] / p.tps) / B.HELP }
     : { base: 0, cost: own[i] }).sort((x, y) => x.base - y.base);
   let budget = p.active * (s.hired > B.BELEG && b.steps.length ? 1 - chefShare(s.shop, p) : 1) * (s.duel ? 1 - DUEL_TIME / DUEL_CYCLE : 1), r = st[0].base, cost = 0;
   for (let i = 0; i < 3; i++) {
@@ -69,6 +69,10 @@ export function options(b: Balance, s: State): Opt[] {
     what: `Training ${names[i]} ${s.train[i] + 1}`, kind: `Training ${names[i]}`, cost: B.trainCost(b, s.shop, s.train[i]),
     next: { ...s, train: s.train.map((x, j) => x + +(i === j)) },
   });
+  if (s.hired === 3) for (let i = 0; i < 3; i++) {
+    const cost = B.crewCost(b, s.shop, s.crew[i]);
+    if (cost < Infinity) o.push({ what: `${s.crew[i] + 2}. ${names[i]}`, kind: `Kollege ${names[i]}`, cost, next: { ...s, crew: s.crew.map((x, j) => x + +(i === j)) } });
+  }
   return o;
 }
 
@@ -82,6 +86,12 @@ export function choose(b: Balance, s: State, p: Player, manager = false): Opt | 
     let l = s.level, total = 0;
     do total += B.priceCost(b, s.shop, l++); while (l % 10);
     opts.push({ ...opts[0], total, after: { ...s, level: l } });
+    // Kollegen lohnen sich erst richtig, wenn jede Station einen bekommt: auch das als Paket, angefangen beim Engpass.
+    const few = Math.min(...s.crew), at = [0, 1, 2].filter(i => s.crew[i] === few), one = B.crewCost(b, s.shop, few);
+    if (s.hired === 3 && one < Infinity) {
+      const slow = at.reduce((x, y) => (B.staffTime(b, y, s.train[y], s.tool, s.desk, s.tray, s.crew[y]) > B.staffTime(b, x, s.train[x], s.tool, s.desk, s.tray, s.crew[x]) ? y : x));
+      opts.push({ ...opts.find(c => c.kind === `Kollege ${['Kassierer', 'Beleger', 'Schneider'][slow]}`)!, total: one * at.length, after: { ...s, crew: s.crew.map(x => Math.max(x, few + 1)) } });
+    }
   }
   for (const c of opts) {
     const total = c.total ?? c.cost;
@@ -113,8 +123,8 @@ export function choose(b: Balance, s: State, p: Player, manager = false): Opt | 
   return best;
 }
 
-export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: number; useOffline?: boolean; manager?: boolean } = {}): Result {
-  let s: State = { shop: 0, money: 0, level: 1, tool: 0, hired: 0, train: [0, 0, 0], manager: 0, tray: 0, desk: 0, beef: 0, old: [] };
+export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: number; useOffline?: boolean; manager?: boolean; from?: State } = {}): Result {
+  let s: State = o.from ?? { shop: 0, money: 0, level: 1, tool: 0, hired: 0, train: [0, 0, 0], manager: 0, tray: 0, desk: 0, beef: 0, crew: [0, 0, 0], old: [] };
   let t = 0, offline = 0, gapNo = 0, nextGap = p.sessions?.play ?? Infinity, days = 0;
   const buys: Buy[] = [], shopEnd: number[] = [], startRates: number[] = [];
   const dt = 0.25;
@@ -139,7 +149,7 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
       nextGap += p.sessions!.play;
       const gap = p.sessions!.gaps[gapNo++ % p.sessions!.gaps.length]; days += (gap + p.sessions!.play) / 86400;
       if (o.useOffline && s.hired === 3) {
-        const auto = B.autoRate(b, s.train, s.tool, s.desk, s.tray) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool, s.beef), s.train[1]) + sum(s.old);
+        const auto = B.autoRate(b, s.train, s.tool, s.desk, s.tray, s.crew) * B.staffSale(B.unitPrice(b, s.shop, s.level, s.tool, s.beef), s.train[1]) + sum(s.old);
         const e = auto * B.offlineShare(b, s.manager) * Math.min(gap, 3600 * B.offlineHours(b, s.manager));
         offline += e; s.money += e;
         if (kalleLeft > 0) { kalleLeft = 0; kalleAt = t + B.KALLE.every; }
@@ -151,7 +161,7 @@ export function simulate(b: Balance, p: Player, o: { kalle?: boolean; react?: nu
         buys.push({ t, what: b.shops[s.shop].goalName, cost: b.shops[s.shop].goal, shop: s.shop, kind: 'Ziel', gain: 0 });
         shopEnd.push(t);
         if (s.shop === b.shops.length - 1) return { shopEnd, total: t, buys, offline, end: s, days, startRates };
-        s = { ...s, shop: s.shop + 1, money: b.steps.length ? B.OPENING.cash * ownIncome(b, s, p) : 0, level: 1, train: B.keepTrain(b, s.train), tray: 0, desk: 0, old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
+        s = { ...s, shop: s.shop + 1, money: b.steps.length ? B.OPENING.cash * ownIncome(b, s, p) : 0, level: 1, train: B.keepTrain(b, s.train), tray: 0, desk: 0, crew: [0, 0, 0], old: [...s.old, B.OLD_SHOP * ownIncome(b, s, p)] };
         startRates.push(income(b, s, p)); if (b.steps.length) open = B.OPENING.seconds;
         if (s.shop === B.KALLE.fromShop) kalleAt = t + B.KALLE.every;
         pick(); break;
